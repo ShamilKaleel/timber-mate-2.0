@@ -3,7 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'services/auth_service.dart';
 import 'screens/login_screen.dart';
-import 'screens/hoppus_calculator_screen.dart';
+import 'screens/main_menu_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,9 +49,9 @@ class AuthWrapper extends StatelessWidget {
           );
         }
 
-        // If user is logged in, show calculator screen
+        // If user is logged in, show main menu
         if (snapshot.hasData && snapshot.data != null) {
-          return const HoppusCalculatorScreen();
+          return const MainMenuScreen();
         }
 
         // If user is not logged in, show login screen
