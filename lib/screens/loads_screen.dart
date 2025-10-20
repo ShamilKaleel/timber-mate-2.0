@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/load.dart';
 import '../services/load_service.dart';
 import '../services/auth_service.dart';
+import 'load_view_screen.dart';
 import 'load_form_screen.dart';
 
 class LoadsScreen extends StatefulWidget {
@@ -121,11 +122,11 @@ class _LoadsScreenState extends State<LoadsScreen> {
               return _LoadListItem(
                 load: load,
                 onTap: () {
-                  // Navigate to load form screen for editing
+                  // Navigate to load view screen
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => LoadFormScreen(load: load),
+                      builder: (context) => LoadViewScreen(load: load),
                     ),
                   );
                 },
