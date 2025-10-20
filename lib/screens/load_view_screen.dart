@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../models/load.dart';
 import '../models/tree.dart';
@@ -16,7 +17,123 @@ class LoadViewScreen extends StatefulWidget {
 
 class _LoadViewScreenState extends State<LoadViewScreen> {
   final _treeService = TreeService();
-  String? _selectedFilter; // Placeholder for future tree filtering
+
+  // Filter state
+  bool _showFilter = false;
+  String? _lengthCondition; // "higher" or "lower"
+  String? _circumferenceCondition; // "higher" or "lower"
+  final _lengthController = TextEditingController();
+  final _circumferenceController = TextEditingController();
+  bool _isFilterActive = false;
+  int? _lengthValue;
+  int? _circumferenceValue;
+
+  @override
+  void dispose() {
+    _lengthController.dispose();
+    _circumferenceController.dispose();
+    super.dispose();
+  }
+
+  void _applyFilter() {
+    final lengthValue = int.tryParse(_lengthController.text);
+    final circumferenceValue = int.tryParse(_circumferenceController.text);
+
+    if ((_lengthCondition != null && lengthValue == null) ||
+        (_circumferenceCondition != null && circumferenceValue == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter valid numeric values'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _lengthValue = lengthValue;
+      _circumferenceValue = circumferenceValue;
+      _isFilterActive = _lengthValue != null || _circumferenceValue != null;
+      _showFilter = false;
+    });
+  }
+
+  void _clearFilter() {
+    setState(() {
+      _lengthCondition = null;
+      _circumferenceCondition = null;
+      _lengthController.clear();
+      _circumferenceController.clear();
+      _lengthValue = null;
+      _circumferenceValue = null;
+      _isFilterActive = false;
+      _showFilter = false;
+    });
+  }
+
+  List<Tree> _filterTrees(List<Tree> trees) {
+    if (!_isFilterActive) return trees;
+
+    return trees.where((tree) {
+      bool matchesLength = true;
+      bool matchesCircumference = true;
+
+      // Length condition
+      if (_lengthValue != null && _lengthCondition != null) {
+        if (_lengthCondition == 'higher') {
+          matchesLength = tree.length > _lengthValue!;
+        } else {
+          matchesLength = tree.length <= _lengthValue!;
+        }
+      }
+
+      // Circumference condition
+      if (_circumferenceValue != null && _circumferenceCondition != null) {
+        if (_circumferenceCondition == 'higher') {
+          matchesCircumference = tree.circumference > _circumferenceValue!;
+        } else {
+          matchesCircumference = tree.circumference <= _circumferenceValue!;
+        }
+      }
+
+      // Both conditions must be true (AND logic)
+      return matchesLength && matchesCircumference;
+    }).toList();
+  }
+
+  Map<String, String> _calculateFilteredTotals(List<Tree> filteredTrees) {
+    final Map<String, Map<String, int>> totalsMap = {};
+
+    for (var tree in filteredTrees) {
+      final typeName = tree.timberTypeName;
+
+      if (!totalsMap.containsKey(typeName)) {
+        totalsMap[typeName] = {'cubicFeet': 0, 'inches': 0};
+      }
+
+      totalsMap[typeName]!['cubicFeet'] =
+          totalsMap[typeName]!['cubicFeet']! + tree.cubicFeet;
+      totalsMap[typeName]!['inches'] =
+          totalsMap[typeName]!['inches']! + tree.inches;
+
+      // Handle inch overflow (12 inches = 1 cubic foot)
+      if (totalsMap[typeName]!['inches']! >= 12) {
+        final extraFeet = totalsMap[typeName]!['inches']! ~/ 12;
+        totalsMap[typeName]!['cubicFeet'] =
+            totalsMap[typeName]!['cubicFeet']! + extraFeet;
+        totalsMap[typeName]!['inches'] =
+            totalsMap[typeName]!['inches']! % 12;
+      }
+    }
+
+    final Map<String, String> totals = {};
+    totalsMap.forEach((typeName, values) {
+      totals[typeName] =
+          '${values['cubicFeet']} cubic feet ${values['inches']} inches';
+    });
+
+    return totals;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -142,108 +259,208 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
               const SizedBox(height: 16),
             ],
 
-            // Totals by Type
-            if (widget.load.totals.isNotEmpty) ...[
-              Card(
-                elevation: 2,
-                color: Colors.blue.shade50,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+            // Filter Section
+            Card(
+              elevation: 2,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(
+                      Icons.filter_list,
+                      color: _isFilterActive ? Colors.blue : Colors.grey.shade700,
+                    ),
+                    title: Text(
+                      _isFilterActive ? 'Filter Active' : 'Filter Trees',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: _isFilterActive ? Colors.blue : null,
+                      ),
+                    ),
+                    trailing: Icon(
+                      _showFilter ? Icons.expand_less : Icons.expand_more,
+                    ),
+                    onTap: () {
+                      setState(() {
+                        _showFilter = !_showFilter;
+                      });
+                    },
+                  ),
+                  if (_showFilter)
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Icon(
-                            Icons.bar_chart,
-                            size: 20,
-                            color: Colors.blue.shade700,
-                          ),
-                          const SizedBox(width: 8),
+                          // Length Filter
                           Text(
-                            'Total Volume by Type',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
+                            'Length (feet)',
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.blue.shade900,
                                 ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: DropdownButtonFormField<String>(
+                                  value: _lengthCondition,
+                                  decoration: InputDecoration(
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  hint: const Text('Select'),
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: 'higher',
+                                      child: Text('Higher than'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'lower',
+                                      child: Text('Lower than'),
+                                    ),
+                                  ],
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _lengthCondition = value;
+                                    });
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                flex: 1,
+                                child: TextFormField(
+                                  controller: _lengthController,
+                                  decoration: InputDecoration(
+                                    hintText: 'Value',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Circumference Filter
+                          Text(
+                            'Circumference (inches)',
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: DropdownButtonFormField<String>(
+                                  value: _circumferenceCondition,
+                                  decoration: InputDecoration(
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  hint: const Text('Select'),
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: 'higher',
+                                      child: Text('Higher than'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'lower',
+                                      child: Text('Lower than'),
+                                    ),
+                                  ],
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _circumferenceCondition = value;
+                                    });
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                flex: 1,
+                                child: TextFormField(
+                                  controller: _circumferenceController,
+                                  decoration: InputDecoration(
+                                    hintText: 'Value',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Buttons
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: _clearFilter,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                  ),
+                                  child: const Text('Clear'),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: ElevatedButton(
+                                  onPressed: _applyFilter,
+                                  style: ElevatedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                  ),
+                                  child: const Text('Apply Filter'),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      ...widget.load.totals.entries.map((entry) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  entry.key,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.blue.shade900,
-                                  ),
-                                ),
-                                Text(
-                                  entry.value,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.blue.shade800,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 16),
-            ],
+            ),
+            const SizedBox(height: 16),
 
-            // Trees Section Header with Filter (placeholder)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Trees',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-                // Filter dropdown (placeholder for future)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(8),
+            // Trees Section Header
+            Text(
+              'Trees',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.filter_list, size: 16, color: Colors.grey.shade600),
-                      const SizedBox(width: 4),
-                      DropdownButton<String>(
-                        value: _selectedFilter,
-                        hint: Text(
-                          'All Types',
-                          style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
-                        ),
-                        underline: const SizedBox(),
-                        items: const [], // Empty for now, will implement later
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedFilter = value;
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ),
             const SizedBox(height: 12),
 
@@ -299,59 +516,139 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                   );
                 }
 
-                final trees = snapshot.data!;
+                final allTrees = snapshot.data!;
+                final filteredTrees = _filterTrees(allTrees);
+                final filteredTotals = _calculateFilteredTotals(filteredTrees);
+
                 return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Tree count info
                     Text(
-                      '${trees.length} ${trees.length == 1 ? 'tree' : 'trees'}',
+                      _isFilterActive
+                          ? 'Showing ${filteredTrees.length} of ${allTrees.length} trees'
+                          : '${allTrees.length} ${allTrees.length == 1 ? 'tree' : 'trees'}',
                       style: TextStyle(
-                        color: Colors.grey.shade600,
+                        color: _isFilterActive ? Colors.blue : Colors.grey.shade600,
                         fontSize: 14,
+                        fontWeight: _isFilterActive ? FontWeight.w600 : FontWeight.normal,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ...trees.map((tree) => Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          elevation: 1,
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: Colors.green.shade100,
-                              child: Icon(
-                                Icons.forest,
-                                color: Colors.green.shade700,
-                                size: 20,
-                              ),
-                            ),
-                            title: Text(
-                              tree.timberTypeName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Length: ${tree.length} ft  •  Circumference: ${tree.circumference} in',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Volume: ${tree.volumeString}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.green.shade800,
-                                  ),
-                                ),
-                              ],
-                            ),
+
+                    // Filtered/All Trees List
+                    if (filteredTrees.isEmpty && _isFilterActive)
+                      Card(
+                        color: Colors.orange.shade50,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Text(
+                            'No trees match the filter criteria',
+                            style: TextStyle(color: Colors.orange.shade700),
+                            textAlign: TextAlign.center,
                           ),
-                        )),
+                        ),
+                      )
+                    else
+                      ...filteredTrees.map((tree) => Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            elevation: 1,
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.green.shade100,
+                                child: Icon(
+                                  Icons.forest,
+                                  color: Colors.green.shade700,
+                                  size: 20,
+                                ),
+                              ),
+                              title: Text(
+                                tree.timberTypeName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Length: ${tree.length} ft  •  Circumference: ${tree.circumference} in',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Volume: ${tree.volumeString}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.green.shade800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )),
+
+                    // Totals by Type (from filtered results)
+                    if (filteredTotals.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Card(
+                        elevation: 2,
+                        color: Colors.blue.shade50,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.bar_chart,
+                                    size: 20,
+                                    color: Colors.blue.shade700,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _isFilterActive
+                                        ? 'Total Volume (Filtered)'
+                                        : 'Total Volume by Type',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.blue.shade900,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              ...filteredTotals.entries.map((entry) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '${entry.key} — ${entry.value}',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.blue.shade900,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 );
               },
