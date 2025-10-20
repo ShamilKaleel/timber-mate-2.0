@@ -31,19 +31,26 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
   final _authService = AuthService();
 
   String? _selectedTimberType;
-  List<Tree> _trees = [];
+  String? _currentLoadId; // Stores the load ID being worked on
   List<TimberType> _availableTimberTypes = [];
   bool _isLoading = false;
+  bool _isCreatingLoad = false;
   String? _calculatedVolume;
 
   @override
   void initState() {
     super.initState();
+
     if (widget.load != null) {
+      // Edit mode - load existing data
+      _currentLoadId = widget.load!.id;
       _titleController.text = widget.load!.title;
       _noteController.text = widget.load!.note ?? '';
-      _loadExistingTrees();
+    } else {
+      // Create mode - create draft load immediately
+      _createDraftLoad();
     }
+
     _loadTimberTypes();
     _lengthController.addListener(_calculateVolume);
     _circumferenceController.addListener(_calculateVolume);
@@ -58,6 +65,41 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
     super.dispose();
   }
 
+  Future<void> _createDraftLoad() async {
+    setState(() {
+      _isCreatingLoad = true;
+    });
+
+    final userId = _authService.currentUser?.uid;
+    if (userId == null) {
+      _showSnackBar('User not authenticated', Colors.red);
+      setState(() {
+        _isCreatingLoad = false;
+      });
+      return;
+    }
+
+    // Create draft load with default title
+    final result = await _loadService.createLoad(
+      userId: userId,
+      title: 'Untitled Load',
+      note: null,
+    );
+
+    if (result['success'] == true) {
+      setState(() {
+        _currentLoadId = result['id'];
+        _titleController.text = 'Untitled Load';
+        _isCreatingLoad = false;
+      });
+    } else {
+      _showSnackBar('Failed to create draft: ${result['message']}', Colors.red);
+      setState(() {
+        _isCreatingLoad = false;
+      });
+    }
+  }
+
   void _loadTimberTypes() async {
     final userId = _authService.currentUser?.uid;
     if (userId == null) return;
@@ -66,16 +108,6 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
       setState(() {
         // Only show active timber types
         _availableTimberTypes = types.where((t) => t.isActive).toList();
-      });
-    });
-  }
-
-  void _loadExistingTrees() {
-    if (widget.load == null) return;
-
-    _treeService.getTrees(widget.load!.id).listen((trees) {
-      setState(() {
-        _trees = trees;
       });
     });
   }
@@ -120,6 +152,11 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
   }
 
   Future<void> _addTree() async {
+    if (_currentLoadId == null) {
+      _showSnackBar('Load not ready, please wait', Colors.orange);
+      return;
+    }
+
     if (_selectedTimberType == null) {
       _showSnackBar('Please select a timber type', Colors.red);
       return;
@@ -136,47 +173,21 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
       return;
     }
 
-    // For new loads, add to local list (will be saved when Save Load is pressed)
-    if (widget.load == null) {
-      final calculation = HoppusService.calculate(
-        length.toDouble(),
-        circumference.toDouble(),
-      );
+    // Always add to Firestore immediately
+    final result = await _treeService.addTree(
+      loadId: _currentLoadId!,
+      timberTypeName: _selectedTimberType!,
+      length: length,
+      circumference: circumference,
+    );
 
-      if (!calculation.isValid) {
-        _showSnackBar('Invalid calculation', Colors.red);
-        return;
-      }
-
-      setState(() {
-        _trees.add(Tree(
-          id: DateTime.now().millisecondsSinceEpoch.toString(), // Temporary ID
-          timberTypeName: _selectedTimberType!,
-          length: length,
-          circumference: circumference,
-          cubicFeet: calculation.cubicFeet!,
-          inches: calculation.inches!,
-        ));
-        _clearTreeInputs();
-      });
+    if (result['success'] == true) {
+      // Update load totals
+      await _loadService.updateLoadTotals(_currentLoadId!);
+      _clearTreeInputs();
       _showSnackBar('Tree added', Colors.green);
     } else {
-      // For existing loads, add to Firestore immediately
-      final result = await _treeService.addTree(
-        loadId: widget.load!.id,
-        timberTypeName: _selectedTimberType!,
-        length: length,
-        circumference: circumference,
-      );
-
-      if (result['success'] == true) {
-        // Update load totals
-        await _loadService.updateLoadTotals(widget.load!.id);
-        _clearTreeInputs();
-        _showSnackBar('Tree added', Colors.green);
-      } else {
-        _showSnackBar(result['message'], Colors.red);
-      }
+      _showSnackBar(result['message'], Colors.red);
     }
   }
 
@@ -190,26 +201,19 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
   }
 
   Future<void> _deleteTree(Tree tree) async {
-    if (widget.load == null) {
-      // For new loads, remove from local list
-      setState(() {
-        _trees.removeWhere((t) => t.id == tree.id);
-      });
-      _showSnackBar('Tree removed', Colors.green);
-    } else {
-      // For existing loads, delete from Firestore
-      final result = await _treeService.deleteTree(
-        loadId: widget.load!.id,
-        treeId: tree.id,
-      );
+    if (_currentLoadId == null) return;
 
-      if (result['success'] == true) {
-        // Update load totals
-        await _loadService.updateLoadTotals(widget.load!.id);
-        _showSnackBar('Tree deleted', Colors.green);
-      } else {
-        _showSnackBar(result['message'], Colors.red);
-      }
+    final result = await _treeService.deleteTree(
+      loadId: _currentLoadId!,
+      treeId: tree.id,
+    );
+
+    if (result['success'] == true) {
+      // Update load totals
+      await _loadService.updateLoadTotals(_currentLoadId!);
+      _showSnackBar('Tree deleted', Colors.green);
+    } else {
+      _showSnackBar(result['message'], Colors.red);
     }
   }
 
@@ -218,8 +222,8 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
       return;
     }
 
-    if (_trees.isEmpty) {
-      _showSnackBar('Please add at least one tree', Colors.red);
+    if (_currentLoadId == null) {
+      _showSnackBar('Load not ready', Colors.red);
       return;
     }
 
@@ -227,67 +231,40 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
       _isLoading = true;
     });
 
-    final userId = _authService.currentUser?.uid;
-    if (userId == null) {
-      _showSnackBar('User not authenticated', Colors.red);
-      setState(() {
-        _isLoading = false;
-      });
-      return;
-    }
-
-    if (widget.load == null) {
-      // Create new load
-      final createResult = await _loadService.createLoad(
-        userId: userId,
-        title: _titleController.text,
-        note: _noteController.text.isEmpty ? null : _noteController.text,
-      );
-
-      if (createResult['success'] == true) {
-        final loadId = createResult['id'];
-
-        // Add all trees to the new load
-        for (var tree in _trees) {
-          await _treeService.addTree(
-            loadId: loadId,
-            timberTypeName: tree.timberTypeName,
-            length: tree.length,
-            circumference: tree.circumference,
-          );
-        }
-
-        // Update totals
-        await _loadService.updateLoadTotals(loadId);
-
-        if (mounted) {
-          Navigator.pop(context);
-          _showSnackBar('Load created successfully', Colors.green);
-        }
-      } else {
-        _showSnackBar(createResult['message'], Colors.red);
-      }
-    } else {
-      // Update existing load
-      final updateResult = await _loadService.updateLoad(
-        id: widget.load!.id,
-        title: _titleController.text,
-        note: _noteController.text.isEmpty ? null : _noteController.text,
-      );
-
-      if (updateResult['success'] == true) {
-        if (mounted) {
-          Navigator.pop(context);
-          _showSnackBar('Load updated successfully', Colors.green);
-        }
-      } else {
-        _showSnackBar(updateResult['message'], Colors.red);
-      }
-    }
+    // Update title, note, and status to 'completed'
+    final updateResult = await _loadService.updateLoad(
+      id: _currentLoadId!,
+      title: _titleController.text,
+      note: _noteController.text.isEmpty ? null : _noteController.text,
+      status: 'completed',
+    );
 
     setState(() {
       _isLoading = false;
     });
+
+    if (updateResult['success'] == true) {
+      if (mounted) {
+        Navigator.pop(context);
+        _showSnackBar(
+          widget.load?.status == 'draft' ? 'Load completed' : 'Load updated',
+          Colors.green,
+        );
+      }
+    } else {
+      _showSnackBar(updateResult['message'], Colors.red);
+    }
+  }
+
+  Future<void> _updateLoadMetadata() async {
+    // Update title and note without changing status
+    if (_currentLoadId == null) return;
+
+    await _loadService.updateLoad(
+      id: _currentLoadId!,
+      title: _titleController.text.isEmpty ? 'Untitled Load' : _titleController.text,
+      note: _noteController.text.isEmpty ? null : _noteController.text,
+    );
   }
 
   void _showSnackBar(String message, Color color) {
@@ -300,247 +277,115 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
     );
   }
 
-  Map<String, String> _calculateTotals() {
-    final Map<String, Map<String, int>> totalsMap = {};
-
-    for (var tree in _trees) {
-      final typeName = tree.timberTypeName;
-
-      if (!totalsMap.containsKey(typeName)) {
-        totalsMap[typeName] = {'cubicFeet': 0, 'inches': 0};
-      }
-
-      totalsMap[typeName]!['cubicFeet'] =
-          totalsMap[typeName]!['cubicFeet']! + tree.cubicFeet;
-      totalsMap[typeName]!['inches'] =
-          totalsMap[typeName]!['inches']! + tree.inches;
-
-      // Handle inch overflow
-      if (totalsMap[typeName]!['inches']! >= 12) {
-        final extraFeet = totalsMap[typeName]!['inches']! ~/ 12;
-        totalsMap[typeName]!['cubicFeet'] =
-            totalsMap[typeName]!['cubicFeet']! + extraFeet;
-        totalsMap[typeName]!['inches'] = totalsMap[typeName]!['inches']! % 12;
-      }
-    }
-
-    final Map<String, String> totals = {};
-    totalsMap.forEach((typeName, values) {
-      totals[typeName] =
-          '${values['cubicFeet']} cubic feet ${values['inches']} inches';
-    });
-
-    return totals;
-  }
-
   @override
   Widget build(BuildContext context) {
     final isEditMode = widget.load != null;
-    final totals = _calculateTotals();
+    final isDraft = widget.load?.status == 'draft' || !isEditMode;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditMode ? 'Edit Load' : 'Create Load'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-      ),
-      body: Form(
-        key: _formKey,
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Title Field
-                    TextFormField(
-                      controller: _titleController,
-                      decoration: InputDecoration(
-                        labelText: 'Title',
-                        hintText: 'Enter load title',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
+    // Show loading screen while creating draft load
+    if (_isCreatingLoad) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Create Load'),
+          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        ),
+        body: const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Creating draft load...'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Main form
+    return PopScope(
+      canPop: true,
+      onPopInvoked: (didPop) async {
+        if (didPop && !isEditMode) {
+          // Save title/note metadata before leaving (for new loads)
+          await _updateLoadMetadata();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(isEditMode ? 'Edit Load' : 'Create Load'),
+          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        ),
+        body: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Status Badge
+                      if (isDraft)
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.orange.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.orange.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_note, color: Colors.orange.shade700, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Draft - Your changes are auto-saved',
+                                style: TextStyle(
+                                  color: Colors.orange.shade700,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter a title';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Tree Input Section
-                    Card(
-                      elevation: 2,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Add Tree',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Timber Type Dropdown
-                            DropdownButtonFormField<String>(
-                              value: _selectedTimberType,
-                              decoration: InputDecoration(
-                                labelText: 'Select Type',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              items: _availableTimberTypes.map((type) {
-                                return DropdownMenuItem(
-                                  value: type.name,
-                                  child: Text(type.name),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedTimberType = value;
-                                });
-                              },
-                            ),
-                            const SizedBox(height: 12),
-
-                            // Length and Circumference
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _lengthController,
-                                    decoration: InputDecoration(
-                                      labelText: 'Length (ft)',
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                    keyboardType: TextInputType.number,
-                                    inputFormatters: [
-                                      FilteringTextInputFormatter.digitsOnly,
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _circumferenceController,
-                                    decoration: InputDecoration(
-                                      labelText: 'Circumference (in)',
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                    keyboardType: TextInputType.number,
-                                    inputFormatters: [
-                                      FilteringTextInputFormatter.digitsOnly,
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-
-                            // Output Volume (read-only)
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: Colors.grey.shade300),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Output Volume',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _calculatedVolume ?? '-',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Add Button
-                            ElevatedButton(
-                              onPressed: _addTree,
-                              style: ElevatedButton.styleFrom(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              child: const Text('Add'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Added Trees List
-                    if (_trees.isNotEmpty) ...[
-                      Text(
-                        'Added Trees (${_trees.length})',
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                      ),
-                      const SizedBox(height: 8),
-                      ..._trees.map((tree) => Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: ListTile(
-                              leading: const Icon(Icons.forest),
-                              title: Text(tree.timberTypeName),
-                              subtitle: Text(
-                                'L: ${tree.length}ft, C: ${tree.circumference}in\n${tree.volumeString}',
-                              ),
-                              trailing: IconButton(
-                                icon:
-                                    const Icon(Icons.delete, color: Colors.red),
-                                onPressed: () => _deleteTree(tree),
-                              ),
-                            ),
-                          )),
                       const SizedBox(height: 16),
-                    ],
 
-                    // Totals by Timber Type
-                    if (totals.isNotEmpty) ...[
+                      // Title Field
+                      TextFormField(
+                        controller: _titleController,
+                        decoration: InputDecoration(
+                          labelText: 'Title',
+                          hintText: 'Enter load title',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Please enter a title';
+                          }
+                          return null;
+                        },
+                        onChanged: (value) {
+                          // Auto-save title after typing
+                          Future.delayed(const Duration(seconds: 1), () {
+                            _updateLoadMetadata();
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Tree Input Section
                       Card(
                         elevation: 2,
-                        color: Colors.blue.shade50,
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                'Totals by Type',
+                                'Add Tree',
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleMedium
@@ -548,72 +393,282 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                       fontWeight: FontWeight.bold,
                                     ),
                               ),
-                              const SizedBox(height: 8),
-                              ...totals.entries.map((entry) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: Text(
-                                      '${entry.key}: ${entry.value}',
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
+                              const SizedBox(height: 16),
+
+                              // Timber Type Dropdown
+                              DropdownButtonFormField<String>(
+                                value: _selectedTimberType,
+                                decoration: InputDecoration(
+                                  labelText: 'Select Type',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                items: _availableTimberTypes.map((type) {
+                                  return DropdownMenuItem(
+                                    value: type.name,
+                                    child: Text(type.name),
+                                  );
+                                }).toList(),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _selectedTimberType = value;
+                                  });
+                                },
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Length and Circumference
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _lengthController,
+                                      decoration: InputDecoration(
+                                        labelText: 'Length (ft)',
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                      keyboardType: TextInputType.number,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _circumferenceController,
+                                      decoration: InputDecoration(
+                                        labelText: 'Circumference (in)',
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                      keyboardType: TextInputType.number,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.digitsOnly,
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Output Volume (read-only)
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: Colors.grey.shade300),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Output Volume',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
                                       ),
                                     ),
-                                  )),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _calculatedVolume ?? '-',
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+
+                              // Add Button
+                              ElevatedButton(
+                                onPressed: _addTree,
+                                style: ElevatedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                child: const Text('Add'),
+                              ),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
-                    ],
 
-                    // Note Field
-                    TextFormField(
-                      controller: _noteController,
-                      decoration: InputDecoration(
-                        labelText: 'Note (Optional)',
-                        hintText: 'Add any notes',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
+                      // Added Trees List (StreamBuilder)
+                      if (_currentLoadId != null)
+                        StreamBuilder<List<Tree>>(
+                          stream: _treeService.getTrees(_currentLoadId!),
+                          builder: (context, snapshot) {
+                            if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                              return Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'No trees added yet',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: Colors.grey.shade600),
+                                ),
+                              );
+                            }
+
+                            final trees = snapshot.data!;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Added Trees (${trees.length})',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                ),
+                                const SizedBox(height: 8),
+                                ...trees.map((tree) => Card(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      child: ListTile(
+                                        leading: const Icon(Icons.forest),
+                                        title: Text(tree.timberTypeName),
+                                        subtitle: Text(
+                                          'L: ${tree.length}ft, C: ${tree.circumference}in\n${tree.volumeString}',
+                                        ),
+                                        trailing: IconButton(
+                                          icon: const Icon(Icons.delete,
+                                              color: Colors.red),
+                                          onPressed: () => _deleteTree(tree),
+                                        ),
+                                      ),
+                                    )),
+                              ],
+                            );
+                          },
                         ),
+                      const SizedBox(height: 16),
+
+                      // Totals by Timber Type (StreamBuilder)
+                      if (_currentLoadId != null)
+                        StreamBuilder<Load?>(
+                          stream: _loadService
+                              .getLoads(_authService.currentUser!.uid)
+                              .map((loads) => loads.firstWhere(
+                                    (l) => l.id == _currentLoadId,
+                                    orElse: () => loads.first,
+                                  )),
+                          builder: (context, snapshot) {
+                            if (!snapshot.hasData ||
+                                snapshot.data!.totals.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+
+                            final totals = snapshot.data!.totals;
+                            return Card(
+                              elevation: 2,
+                              color: Colors.blue.shade50,
+                              child: Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Totals by Type',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    ...totals.entries.map((entry) => Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 4),
+                                          child: Text(
+                                            '${entry.key}: ${entry.value}',
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        )),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      const SizedBox(height: 16),
+
+                      // Note Field
+                      TextFormField(
+                        controller: _noteController,
+                        decoration: InputDecoration(
+                          labelText: 'Note (Optional)',
+                          hintText: 'Add any notes',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        maxLines: 3,
+                        onChanged: (value) {
+                          // Auto-save note after typing
+                          Future.delayed(const Duration(seconds: 1), () {
+                            _updateLoadMetadata();
+                          });
+                        },
                       ),
-                      maxLines: 3,
+                    ],
+                  ),
+                ),
+              ),
+
+              // Complete/Update Load Button at Bottom
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.shade300,
+                      blurRadius: 4,
+                      offset: const Offset(0, -2),
                     ),
                   ],
                 ),
-              ),
-            ),
-
-            // Save Button at Bottom
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.shade300,
-                    blurRadius: 4,
-                    offset: const Offset(0, -2),
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _saveLoad,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    backgroundColor: isDraft ? Colors.green : null,
                   ),
-                ],
-              ),
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _saveLoad,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(isDraft ? 'Complete Load' : 'Update Load'),
                 ),
-                child: _isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(isEditMode ? 'Update Load' : 'Save Load'),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
