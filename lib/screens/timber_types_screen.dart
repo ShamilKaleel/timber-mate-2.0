@@ -163,14 +163,9 @@ class _TimberTypesScreenState extends State<TimberTypesScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: _TimberTypeBottomSheet(
-          timberType: timberType,
-          userId: userId,
-        ),
+      builder: (context) => _TimberTypeBottomSheet(
+        timberType: timberType,
+        userId: userId,
       ),
     );
   }
@@ -321,8 +316,13 @@ class _TimberTypeBottomSheetState extends State<_TimberTypeBottomSheet> {
   Widget build(BuildContext context) {
     final isEditMode = widget.timberType != null;
 
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(
+        left: 24.0,
+        right: 24.0,
+        top: 24.0,
+        bottom: 24.0 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Form(
         key: _formKey,
         child: Column(
@@ -411,7 +411,6 @@ class _TimberTypeBottomSheetState extends State<_TimberTypeBottomSheet> {
                 ),
               ],
             ),
-            SizedBox(height: MediaQuery.of(context).viewInsets.bottom),
           ],
         ),
       ),

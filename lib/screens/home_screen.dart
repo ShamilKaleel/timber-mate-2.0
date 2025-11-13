@@ -116,7 +116,7 @@ class HomeScreen extends StatelessWidget {
                   _DashboardCard(
                     title: 'Loads',
                     icon: Icons.inventory_2,
-                    color: Colors.blue,
+                    color: Colors.brown,
                     onTap: () {
                       Navigator.push(
                         context,
