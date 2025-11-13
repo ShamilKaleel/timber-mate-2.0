@@ -238,42 +238,37 @@ class _LoadsScreenState extends State<LoadsScreen> {
                         itemCount: filteredLoads.length,
                         itemBuilder: (context, index) {
                           final load = filteredLoads[index];
-                          final loadListItem = _LoadListItem(
-                            load: load,
-                            onTap: () {
-                              // Navigate to load view screen
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => LoadViewScreen(load: load),
-                                ),
-                              );
-                            },
-                          );
 
-                          // Wrap draft items in Dismissible for swipe-to-delete
-                          if (load.status == 'draft') {
-                            return Dismissible(
-                              key: Key(load.id),
-                              direction: DismissDirection.endToStart,
-                              confirmDismiss: (direction) => _showDeleteConfirmation(context, load),
-                              onDismissed: (direction) => _performDeleteAndNotify(context, load),
-                              background: Container(),
-                              secondaryBackground: Container(
-                                color: Colors.red.shade700,
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.all(16.0),
-                                child: const Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.white,
-                                  size: 32,
-                                ),
+                          // Wrap all loads in Dismissible for swipe-to-delete
+                          return Dismissible(
+                            key: Key(load.id),
+                            direction: DismissDirection.endToStart,
+                            confirmDismiss: (direction) => _showDeleteConfirmation(context, load),
+                            onDismissed: (direction) => _performDeleteAndNotify(context, load),
+                            background: Container(),
+                            secondaryBackground: Container(
+                              color: Colors.red.shade700,
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.all(16.0),
+                              child: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.white,
+                                size: 32,
                               ),
-                              child: loadListItem,
-                            );
-                          }
-
-                          return loadListItem;
+                            ),
+                            child: _LoadListItem(
+                              load: load,
+                              onTap: () {
+                                // Navigate to load view screen
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => LoadViewScreen(load: load),
+                                  ),
+                                );
+                              },
+                            ),
+                          );
                         },
                       ),
               ),
