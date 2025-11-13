@@ -3,10 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../models/load.dart';
 import '../models/tree.dart';
-import '../models/timber_type.dart';
 import '../services/tree_service.dart';
-import '../services/timber_type_service.dart';
-import '../services/auth_service.dart';
 import 'load_form_screen.dart';
 
 class LoadViewScreen extends StatefulWidget {
@@ -20,8 +17,6 @@ class LoadViewScreen extends StatefulWidget {
 
 class _LoadViewScreenState extends State<LoadViewScreen> {
   final _treeService = TreeService();
-  final _timberTypeService = TimberTypeService();
-  final _authService = AuthService();
 
   // Filter state
   bool _showFilter = false;
@@ -33,13 +28,7 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
   int? _lengthValue;
   int? _circumferenceValue;
   List<String> _selectedTimberTypes = [];
-  List<TimberType> _availableTimberTypes = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadTimberTypes();
-  }
+  List<String> _availableTimberTypes = [];
 
   @override
   void dispose() {
@@ -48,15 +37,10 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
     super.dispose();
   }
 
-  void _loadTimberTypes() async {
-    final userId = _authService.currentUser?.uid;
-    if (userId == null) return;
-
-    _timberTypeService.getTimberTypes(userId).listen((types) {
-      setState(() {
-        _availableTimberTypes = types.where((t) => t.isActive).toList();
-      });
-    });
+  List<String> _getUniqueTimberTypes(List<Tree> trees) {
+    final types = trees.map((tree) => tree.timberTypeName).toSet().toList();
+    types.sort(); // Alphabetically sort for consistency
+    return types;
   }
 
   void _applyFilter() {
@@ -472,17 +456,17 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
-                              children: _availableTimberTypes.map((type) {
-                                final isSelected = _selectedTimberTypes.contains(type.name);
+                              children: _availableTimberTypes.map((typeName) {
+                                final isSelected = _selectedTimberTypes.contains(typeName);
                                 return FilterChip(
-                                  label: Text(type.name),
+                                  label: Text(typeName),
                                   selected: isSelected,
                                   onSelected: (selected) {
                                     setState(() {
                                       if (selected) {
-                                        _selectedTimberTypes.add(type.name);
+                                        _selectedTimberTypes.add(typeName);
                                       } else {
-                                        _selectedTimberTypes.remove(type.name);
+                                        _selectedTimberTypes.remove(typeName);
                                       }
                                       // Update filter active state immediately
                                       _isFilterActive = _lengthValue != null ||
@@ -589,6 +573,18 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                 }
 
                 final allTrees = snapshot.data!;
+
+                // Extract unique timber types from trees
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  final uniqueTypes = _getUniqueTimberTypes(allTrees);
+                  if (_availableTimberTypes.length != uniqueTypes.length ||
+                      !_availableTimberTypes.every((type) => uniqueTypes.contains(type))) {
+                    setState(() {
+                      _availableTimberTypes = uniqueTypes;
+                    });
+                  }
+                });
+
                 final filteredTrees = _filterTrees(allTrees);
                 final filteredTotals = _calculateFilteredTotals(filteredTrees);
 
