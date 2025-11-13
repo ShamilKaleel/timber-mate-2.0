@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../models/load.dart';
 import '../models/tree.dart';
+import '../models/timber_type.dart';
 import '../services/tree_service.dart';
+import '../services/timber_type_service.dart';
+import '../services/auth_service.dart';
 import 'load_form_screen.dart';
 
 class LoadViewScreen extends StatefulWidget {
@@ -17,6 +20,8 @@ class LoadViewScreen extends StatefulWidget {
 
 class _LoadViewScreenState extends State<LoadViewScreen> {
   final _treeService = TreeService();
+  final _timberTypeService = TimberTypeService();
+  final _authService = AuthService();
 
   // Filter state
   bool _showFilter = false;
@@ -27,12 +32,31 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
   bool _isFilterActive = false;
   int? _lengthValue;
   int? _circumferenceValue;
+  List<String> _selectedTimberTypes = [];
+  List<TimberType> _availableTimberTypes = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTimberTypes();
+  }
 
   @override
   void dispose() {
     _lengthController.dispose();
     _circumferenceController.dispose();
     super.dispose();
+  }
+
+  void _loadTimberTypes() async {
+    final userId = _authService.currentUser?.uid;
+    if (userId == null) return;
+
+    _timberTypeService.getTimberTypes(userId).listen((types) {
+      setState(() {
+        _availableTimberTypes = types.where((t) => t.isActive).toList();
+      });
+    });
   }
 
   void _applyFilter() {
@@ -53,7 +77,7 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
     setState(() {
       _lengthValue = lengthValue;
       _circumferenceValue = circumferenceValue;
-      _isFilterActive = _lengthValue != null || _circumferenceValue != null;
+      _isFilterActive = _lengthValue != null || _circumferenceValue != null || _selectedTimberTypes.isNotEmpty;
       _showFilter = false;
     });
   }
@@ -66,6 +90,7 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
       _circumferenceController.clear();
       _lengthValue = null;
       _circumferenceValue = null;
+      _selectedTimberTypes.clear();
       _isFilterActive = false;
       _showFilter = false;
     });
@@ -96,8 +121,12 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
         }
       }
 
-      // Both conditions must be true (AND logic)
-      return matchesLength && matchesCircumference;
+      // Timber type condition (OR logic for multiple types)
+      bool matchesTimberType = _selectedTimberTypes.isEmpty ||
+                               _selectedTimberTypes.contains(tree.timberTypeName);
+
+      // All conditions must be true (AND logic)
+      return matchesLength && matchesCircumference && matchesTimberType;
     }).toList();
   }
 
@@ -421,6 +450,49 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 16),
+
+                          // Timber Type Filter
+                          Text(
+                            'Timber Type',
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (_availableTimberTypes.isEmpty)
+                            const Text(
+                              'No timber types available',
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            )
+                          else
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: _availableTimberTypes.map((type) {
+                                final isSelected = _selectedTimberTypes.contains(type.name);
+                                return FilterChip(
+                                  label: Text(type.name),
+                                  selected: isSelected,
+                                  onSelected: (selected) {
+                                    setState(() {
+                                      if (selected) {
+                                        _selectedTimberTypes.add(type.name);
+                                      } else {
+                                        _selectedTimberTypes.remove(type.name);
+                                      }
+                                      // Update filter active state immediately
+                                      _isFilterActive = _lengthValue != null ||
+                                                       _circumferenceValue != null ||
+                                                       _selectedTimberTypes.isNotEmpty;
+                                    });
+                                  },
+                                );
+                              }).toList(),
+                            ),
                           const SizedBox(height: 16),
 
                           // Buttons
