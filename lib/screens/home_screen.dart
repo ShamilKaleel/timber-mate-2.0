@@ -96,15 +96,15 @@ class HomeScreen extends StatelessWidget {
             Text(
               'Welcome to Timber Mate',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+                    fontWeight: FontWeight.bold,
+                  ),
             ),
             const SizedBox(height: 8),
             Text(
               'Select an option to get started',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Colors.grey.shade600,
-              ),
+                    color: Colors.grey.shade600,
+                  ),
             ),
             const SizedBox(height: 32),
             Expanded(
@@ -129,7 +129,7 @@ class HomeScreen extends StatelessWidget {
                   _DashboardCard(
                     title: 'Timber Types',
                     icon: Icons.forest,
-                    color: Colors.green,
+                    color: Colors.brown,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -193,8 +193,8 @@ class _DashboardCard extends StatelessWidget {
               Text(
                 title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                      fontWeight: FontWeight.bold,
+                    ),
                 textAlign: TextAlign.center,
               ),
             ],
