@@ -1,0 +1,19 @@
+# flutter_launcher_icons configuration
+# Run this command to generate app icons:
+# flutter pub run flutter_launcher_icons
+
+flutter_launcher_icons:
+  # Source image for app icon (blue tree icon)
+  image_path: "assets/images/app-icon.png"
+
+  # Platform configuration
+  android: true
+  ios: true
+
+  # Android adaptive icon configuration
+  # Adaptive icons have a foreground and background layer
+  adaptive_icon_foreground: "assets/images/app-icon.png"
+  adaptive_icon_background: "#FFFFFF"  # White background to match tree icon
+
+  # Remove old launcher icons before generating new ones
+  remove_alpha_ios: true
