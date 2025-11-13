@@ -23,33 +23,25 @@ class _LoadsScreenState extends State<LoadsScreen> {
     return loads.where((load) => load.status == _statusFilter).toList();
   }
 
-  Future<void> _handleDeleteLoad(BuildContext context, Load load) async {
-    // Show confirmation dialog
-    final confirmed = await showDialog<bool>(
+  Future<bool?> _showDeleteConfirmation(BuildContext context, Load load) async {
+    final isDraft = load.status == 'draft';
+    final message = isDraft
+        ? 'Are you sure you want to delete "${load.title}"? This action cannot be undone.'
+        : 'Are you sure you want to delete the completed load "${load.title}"? This will permanently remove this record and cannot be undone.';
+
+    return await showDialog<bool>(
       context: context,
       builder: (context) => ConfirmationDialog(
         title: 'Delete Load',
-        message:
-            'Are you sure you want to delete "${load.title}"? This action cannot be undone.',
+        message: message,
         confirmText: 'Delete',
         cancelText: 'Cancel',
         confirmColor: Colors.red.shade700,
       ),
     );
+  }
 
-    // If user didn't confirm, return early
-    if (confirmed != true) return;
-
-    // Show loading indicator
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Deleting load...'),
-          duration: Duration(seconds: 1),
-        ),
-      );
-    }
-
+  Future<void> _performDeleteAndNotify(BuildContext context, Load load) async {
     // Perform delete
     final result = await _loadService.deleteLoad(load.id);
 
@@ -246,7 +238,7 @@ class _LoadsScreenState extends State<LoadsScreen> {
                         itemCount: filteredLoads.length,
                         itemBuilder: (context, index) {
                           final load = filteredLoads[index];
-                          return _LoadListItem(
+                          final loadListItem = _LoadListItem(
                             load: load,
                             onTap: () {
                               // Navigate to load view screen
@@ -257,10 +249,31 @@ class _LoadsScreenState extends State<LoadsScreen> {
                                 ),
                               );
                             },
-                            onDelete: load.status == 'draft'
-                                ? () => _handleDeleteLoad(context, load)
-                                : null,
                           );
+
+                          // Wrap draft items in Dismissible for swipe-to-delete
+                          if (load.status == 'draft') {
+                            return Dismissible(
+                              key: Key(load.id),
+                              direction: DismissDirection.endToStart,
+                              confirmDismiss: (direction) => _showDeleteConfirmation(context, load),
+                              onDismissed: (direction) => _performDeleteAndNotify(context, load),
+                              background: Container(),
+                              secondaryBackground: Container(
+                                color: Colors.red.shade700,
+                                alignment: Alignment.centerRight,
+                                padding: const EdgeInsets.all(16.0),
+                                child: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.white,
+                                  size: 32,
+                                ),
+                              ),
+                              child: loadListItem,
+                            );
+                          }
+
+                          return loadListItem;
                         },
                       ),
               ),
@@ -290,12 +303,10 @@ class _LoadsScreenState extends State<LoadsScreen> {
 class _LoadListItem extends StatelessWidget {
   final Load load;
   final VoidCallback onTap;
-  final VoidCallback? onDelete;
 
   const _LoadListItem({
     required this.load,
     required this.onTap,
-    this.onDelete,
   });
 
   @override
@@ -343,62 +354,24 @@ class _LoadListItem extends StatelessWidget {
             ],
           ],
         ),
-        trailing: isDraft && onDelete != null
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Status badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.shade50,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.orange.shade200,
-                      ),
-                    ),
-                    child: Text(
-                      'Draft',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.orange.shade700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  // Delete button
-                  IconButton(
-                    icon: const Icon(Icons.delete, size: 20),
-                    color: Colors.red.shade700,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    onPressed: onDelete,
-                    tooltip: 'Delete draft',
-                  ),
-                ],
-              )
-            : Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isDraft ? Colors.orange.shade50 : Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isDraft ? Colors.orange.shade200 : Colors.green.shade200,
-                  ),
-                ),
-                child: Text(
-                  isDraft ? 'Draft' : 'Completed',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isDraft ? Colors.orange.shade700 : Colors.green.shade700,
-                  ),
-                ),
-              ),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: isDraft ? Colors.orange.shade50 : Colors.green.shade50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isDraft ? Colors.orange.shade200 : Colors.green.shade200,
+            ),
+          ),
+          child: Text(
+            isDraft ? 'Draft' : 'Completed',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: isDraft ? Colors.orange.shade700 : Colors.green.shade700,
+            ),
+          ),
+        ),
         onTap: onTap,
       ),
     );
