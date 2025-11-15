@@ -36,6 +36,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
   bool _isLoading = false;
   bool _isCreatingLoad = false;
   String? _calculatedVolume;
+  int _treeCount = 0;
 
   @override
   void initState() {
@@ -193,7 +194,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
 
   void _clearTreeInputs() {
     setState(() {
-      _selectedTimberType = null;
+      // Keep timber type selected for easier consecutive entries
       _lengthController.clear();
       _circumferenceController.clear();
       _calculatedVolume = null;
@@ -224,6 +225,12 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
 
     if (_currentLoadId == null) {
       _showSnackBar('Load not ready', Colors.red);
+      return;
+    }
+
+    // Defensive check: Ensure at least one tree has been added
+    if (_treeCount == 0) {
+      _showSnackBar('Please add at least one tree before completing the load', Colors.red);
       return;
     }
 
@@ -312,6 +319,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
         }
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: true,
         appBar: AppBar(
           title: Text(isEditMode ? 'Edit Load' : 'Create Load'),
           backgroundColor: Theme.of(context).colorScheme.inversePrimary,
@@ -326,31 +334,6 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Status Badge
-                      if (isDraft)
-                        Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.orange.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.orange.shade200),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.edit_note, color: Colors.orange.shade700, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Draft - Your changes are auto-saved',
-                                style: TextStyle(
-                                  color: Colors.orange.shade700,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-
                       // Title Field
                       TextFormField(
                         controller: _titleController,
@@ -380,26 +363,19 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                       Card(
                         elevation: 2,
                         child: Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: const EdgeInsets.all(12.0),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(
-                                'Add Tree',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                              ),
-                              const SizedBox(height: 16),
-
                               // Timber Type Dropdown
                               DropdownButtonFormField<String>(
                                 value: _selectedTimberType,
+                                isDense: true,
+                                menuMaxHeight: 200,
                                 decoration: InputDecoration(
                                   labelText: 'Select Type',
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
@@ -416,7 +392,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                   });
                                 },
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 8),
 
                               // Length and Circumference
                               Row(
@@ -426,6 +402,8 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                       controller: _lengthController,
                                       decoration: InputDecoration(
                                         labelText: 'Length (ft)',
+                                        isDense: true,
+                                        contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(8),
                                         ),
@@ -442,11 +420,16 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                       controller: _circumferenceController,
                                       decoration: InputDecoration(
                                         labelText: 'Circumference (in)',
+                                        isDense: true,
+                                        contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                       ),
                                       keyboardType: TextInputType.number,
+                                      scrollPadding: EdgeInsets.only(
+                                        bottom: MediaQuery.of(context).viewInsets.bottom + 70,
+                                      ),
                                       inputFormatters: [
                                         FilteringTextInputFormatter.digitsOnly,
                                       ],
@@ -454,11 +437,11 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 8),
 
                               // Output Volume (read-only)
                               Container(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: Colors.grey.shade100,
                                   borderRadius: BorderRadius.circular(8),
@@ -485,14 +468,14 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 8),
 
                               // Add Button
                               ElevatedButton(
                                 onPressed: _addTree,
                                 style: ElevatedButton.styleFrom(
                                   padding:
-                                      const EdgeInsets.symmetric(vertical: 12),
+                                      const EdgeInsets.symmetric(vertical: 10),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
@@ -510,17 +493,49 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                         StreamBuilder<List<Tree>>(
                           stream: _treeService.getTrees(_currentLoadId!),
                           builder: (context, snapshot) {
+                            // Update tree count state
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              final newCount = snapshot.data?.length ?? 0;
+                              if (_treeCount != newCount) {
+                                setState(() => _treeCount = newCount);
+                              }
+                            });
+
                             if (!snapshot.hasData || snapshot.data!.isEmpty) {
                               return Container(
-                                padding: const EdgeInsets.all(16),
+                                padding: const EdgeInsets.all(24),
                                 decoration: BoxDecoration(
                                   color: Colors.grey.shade100,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Text(
-                                  'No trees added yet',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.grey.shade600),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.forest,
+                                      size: 40,
+                                      color: Colors.grey.shade400,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'No trees added yet',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Fill in the measurements above and tap "Add" to begin',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               );
                             }
@@ -637,34 +652,79 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
               ),
 
               // Complete/Update Load Button at Bottom
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.grey.shade300,
-                      blurRadius: 4,
-                      offset: const Offset(0, -2),
-                    ),
-                  ],
-                ),
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _saveLoad,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    backgroundColor: isDraft ? Colors.green : null,
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    children: [
+                      // Helper text when no trees added
+                      if (_treeCount == 0)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12.0),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.blue.shade200),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline,
+                                  color: Colors.blue.shade700,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'Add at least one tree to complete this load',
+                                    style: TextStyle(
+                                      color: Colors.blue.shade700,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                      // Complete/Update Button
+                      FilledButton.icon(
+                        onPressed: (_treeCount > 0 && !_isLoading) ? _saveLoad : null,
+                        icon: _isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  valueColor: AlwaysStoppedAnimation(Colors.white),
+                                ),
+                              )
+                            : Icon(
+                                isDraft ? Icons.check_circle : Icons.save,
+                                size: 20,
+                              ),
+                        label: Text(
+                          isDraft ? 'Complete Load' : 'Update Load',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(isDraft ? 'Complete Load' : 'Update Load'),
                 ),
               ),
             ],
