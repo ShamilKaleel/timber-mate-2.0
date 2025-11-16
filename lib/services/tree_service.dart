@@ -18,6 +18,7 @@ class TreeService {
           .collection(_loadsCollection)
           .doc(loadId)
           .collection(_treesSubcollection)
+          .orderBy('createdAt', descending: false)
           .snapshots()
           .map((snapshot) {
         return snapshot.docs.map((doc) => Tree.fromFirestore(doc)).toList();
@@ -81,6 +82,7 @@ class TreeService {
         'circumference': circumference,
         'cubicFeet': calculation.cubicFeet,
         'inches': calculation.inches,
+        'createdAt': FieldValue.serverTimestamp(),
       });
 
       return {
@@ -135,6 +137,50 @@ class TreeService {
       return snapshot.docs.length;
     } catch (e) {
       return 0;
+    }
+  }
+
+  // Backfill timestamps for existing trees based on load date
+  Future<Map<String, dynamic>> backfillTreeTimestamps(
+    String loadId,
+    DateTime loadDate,
+  ) async {
+    try {
+      final treesSnapshot = await _firestore
+          .collection(_loadsCollection)
+          .doc(loadId)
+          .collection(_treesSubcollection)
+          .get();
+
+      int index = 0;
+      int updatedCount = 0;
+
+      for (var doc in treesSnapshot.docs) {
+        // Check if tree already has timestamp
+        if (doc.data()['createdAt'] == null) {
+          // Assign timestamp based on load date + index minutes
+          // This maintains current order while adding unique timestamps
+          final treeTimestamp = loadDate.add(Duration(minutes: index));
+
+          await doc.reference.update({
+            'createdAt': Timestamp.fromDate(treeTimestamp),
+          });
+
+          updatedCount++;
+        }
+        index++;
+      }
+
+      return {
+        'success': true,
+        'message': 'Updated $updatedCount trees with timestamps',
+        'updatedCount': updatedCount,
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Failed to backfill timestamps: ${e.toString()}',
+      };
     }
   }
 }

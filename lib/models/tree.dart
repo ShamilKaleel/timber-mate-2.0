@@ -7,6 +7,7 @@ class Tree {
   final int circumference; // in inches (integer)
   final int cubicFeet; // volume result (integer)
   final int inches; // volume result (integer)
+  final DateTime? createdAt; // timestamp for chronological sorting
 
   const Tree({
     required this.id,
@@ -15,6 +16,7 @@ class Tree {
     required this.circumference,
     required this.cubicFeet,
     required this.inches,
+    this.createdAt,
   });
 
   // Factory constructor to create Tree from Firestore document
@@ -27,6 +29,9 @@ class Tree {
       circumference: data['circumference'] ?? 0,
       cubicFeet: data['cubicFeet'] ?? 0,
       inches: data['inches'] ?? 0,
+      createdAt: data['createdAt'] != null
+          ? (data['createdAt'] as Timestamp).toDate()
+          : null,
     );
   }
 
@@ -38,11 +43,12 @@ class Tree {
       'circumference': circumference,
       'cubicFeet': cubicFeet,
       'inches': inches,
+      if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
     };
   }
 
   // Get volume as formatted string
-  String get volumeString => '$cubicFeet cubic feet $inches inches';
+  String get volumeString => '$cubicFeet ft³ $inches in';
 
   // CopyWith method for immutable updates
   Tree copyWith({
@@ -52,6 +58,7 @@ class Tree {
     int? circumference,
     int? cubicFeet,
     int? inches,
+    DateTime? createdAt,
   }) {
     return Tree(
       id: id ?? this.id,
@@ -60,6 +67,7 @@ class Tree {
       circumference: circumference ?? this.circumference,
       cubicFeet: cubicFeet ?? this.cubicFeet,
       inches: inches ?? this.inches,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 
@@ -78,7 +86,8 @@ class Tree {
         other.length == length &&
         other.circumference == circumference &&
         other.cubicFeet == cubicFeet &&
-        other.inches == inches;
+        other.inches == inches &&
+        other.createdAt == createdAt;
   }
 
   @override
@@ -88,6 +97,7 @@ class Tree {
         length.hashCode ^
         circumference.hashCode ^
         cubicFeet.hashCode ^
-        inches.hashCode;
+        inches.hashCode ^
+        createdAt.hashCode;
   }
 }

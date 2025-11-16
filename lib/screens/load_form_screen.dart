@@ -143,7 +143,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
     if (calculation.isValid) {
       setState(() {
         _calculatedVolume =
-            '${calculation.cubicFeet} cubic feet ${calculation.inches} inches';
+            '${calculation.cubicFeet} ft³ ${calculation.inches} in';
       });
     } else {
       setState(() {
@@ -320,9 +320,20 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
       },
       child: Scaffold(
         resizeToAvoidBottomInset: true,
+        backgroundColor: Colors.grey.shade100,
         appBar: AppBar(
-          title: Text(isEditMode ? 'Edit Load' : 'Create Load'),
+          title: Text(isEditMode ? 'Edit Load' : 'New Load'),
           backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.edit),
+              onPressed: () {},
+            ),
+            IconButton(
+              icon: const Icon(Icons.more_vert),
+              onPressed: () {},
+            ),
+          ],
         ),
         body: Form(
           key: _formKey,
@@ -334,158 +345,334 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Title Field
-                      TextFormField(
-                        controller: _titleController,
-                        decoration: InputDecoration(
-                          labelText: 'Title',
-                          hintText: 'Enter load title',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
+                      // Header Section with Status Badge and Date
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isDraft ? Colors.orange.shade100 : Colors.green.shade100,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              isDraft ? 'Draft' : 'Completed',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isDraft ? Colors.orange.shade700 : Colors.green.shade700,
+                              ),
+                            ),
                           ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Please enter a title';
-                          }
-                          return null;
-                        },
-                        onChanged: (value) {
-                          // Auto-save title after typing
-                          Future.delayed(const Duration(seconds: 1), () {
-                            _updateLoadMetadata();
-                          });
-                        },
+                          const SizedBox(width: 8),
+                          Text(
+                            widget.load?.date != null
+                              ? '${widget.load!.date.month}/${widget.load!.date.day}/${widget.load!.date.year}'
+                              : '${DateTime.now().month}/${DateTime.now().day}/${DateTime.now().year}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
 
-                      // Tree Input Section
+                      // Title Field
                       Card(
-                        elevation: 2,
+                        elevation: 0,
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: Colors.grey.shade300),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(12.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // Timber Type Dropdown
-                              DropdownButtonFormField<String>(
-                                value: _selectedTimberType,
-                                isDense: true,
-                                menuMaxHeight: 200,
-                                decoration: InputDecoration(
-                                  labelText: 'Select Type',
-                                  isDense: true,
-                                  contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                items: _availableTimberTypes.map((type) {
-                                  return DropdownMenuItem(
-                                    value: type.name,
-                                    child: Text(type.name),
-                                  );
-                                }).toList(),
-                                onChanged: (value) {
-                                  setState(() {
-                                    _selectedTimberType = value;
-                                  });
-                                },
-                              ),
-                              const SizedBox(height: 8),
+                          child: TextFormField(
+                            controller: _titleController,
+                            decoration: const InputDecoration(
+                              labelText: 'Title',
+                              hintText: 'Enter load title',
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Please enter a title';
+                              }
+                              return null;
+                            },
+                            onChanged: (value) {
+                              // Auto-save title after typing
+                              Future.delayed(const Duration(seconds: 1), () {
+                                _updateLoadMetadata();
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
 
-                              // Length and Circumference
-                              Row(
+                      // Quick Add Tree Section (Orange Card)
+                      Card(
+                        elevation: 2,
+                        color: Colors.deepOrange,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Header
+                              const Row(
                                 children: [
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _lengthController,
-                                      decoration: InputDecoration(
-                                        labelText: 'Length (ft)',
-                                        isDense: true,
-                                        contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                      ),
-                                      keyboardType: TextInputType.number,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _circumferenceController,
-                                      decoration: InputDecoration(
-                                        labelText: 'Circumference (in)',
-                                        isDense: true,
-                                        contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                      ),
-                                      keyboardType: TextInputType.number,
-                                      scrollPadding: EdgeInsets.only(
-                                        bottom: MediaQuery.of(context).viewInsets.bottom + 70,
-                                      ),
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                      ],
+                                  Icon(Icons.add, color: Colors.white, size: 20),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Quick Add Tree',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 12),
 
-                              // Output Volume (read-only)
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.grey.shade300),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Output Volume',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade600,
+                              // Input Row
+                              Row(
+                                children: [
+                                  // Timber Type Dropdown
+                                  Expanded(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: DropdownButtonFormField<String>(
+                                        value: _selectedTimberType,
+                                        isDense: true,
+                                        menuMaxHeight: 200,
+                                        decoration: const InputDecoration(
+                                          hintText: 'Type',
+                                          isDense: true,
+                                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                          border: InputBorder.none,
+                                        ),
+                                        items: _availableTimberTypes.map((type) {
+                                          return DropdownMenuItem(
+                                            value: type.name,
+                                            child: Text(type.name, style: const TextStyle(fontSize: 14)),
+                                          );
+                                        }).toList(),
+                                        onChanged: (value) {
+                                          setState(() {
+                                            _selectedTimberType = value;
+                                          });
+                                        },
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _calculatedVolume ?? '-',
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-
-                              // Add Button
-                              ElevatedButton(
-                                onPressed: _addTree,
-                                style: ElevatedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                ),
-                                child: const Text('Add'),
+                                  const SizedBox(width: 8),
+
+                                  // Length Field
+                                  Expanded(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: TextFormField(
+                                        controller: _lengthController,
+                                        decoration: const InputDecoration(
+                                          hintText: 'Length (ft)',
+                                          isDense: true,
+                                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                          border: InputBorder.none,
+                                        ),
+                                        style: const TextStyle(fontSize: 14),
+                                        keyboardType: TextInputType.number,
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter.digitsOnly,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+
+                                  // Circumference Field
+                                  Expanded(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: TextFormField(
+                                        controller: _circumferenceController,
+                                        decoration: const InputDecoration(
+                                          hintText: 'Circum. (in)',
+                                          isDense: true,
+                                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                          border: InputBorder.none,
+                                        ),
+                                        style: const TextStyle(fontSize: 14),
+                                        keyboardType: TextInputType.number,
+                                        scrollPadding: EdgeInsets.only(
+                                          bottom: MediaQuery.of(context).viewInsets.bottom + 70,
+                                        ),
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter.digitsOnly,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Volume and Add Button Row
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // Volume Display
+                                  Text(
+                                    _calculatedVolume != null
+                                      ? 'Volume: $_calculatedVolume'
+                                      : 'Enter values to calculate',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+
+                                  // Add Button
+                                  ElevatedButton.icon(
+                                    onPressed: _addTree,
+                                    icon: const Icon(Icons.check, size: 16),
+                                    label: const Text('Add'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: Colors.deepOrange,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      elevation: 0,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
                       ),
+                      const SizedBox(height: 16),
+
+                      // Total Volume Summary (Grouped by Timber Type)
+                      if (_currentLoadId != null)
+                        StreamBuilder<List<Tree>>(
+                          stream: _treeService.getTrees(_currentLoadId!),
+                          builder: (context, snapshot) {
+                            if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+
+                            final trees = snapshot.data!;
+
+                            // Group trees by timber type and calculate totals
+                            final Map<String, Map<String, dynamic>> groupedTotals = {};
+
+                            for (var tree in trees) {
+                              if (!groupedTotals.containsKey(tree.timberTypeName)) {
+                                groupedTotals[tree.timberTypeName] = {
+                                  'count': 0,
+                                  'totalCubicFeet': 0,
+                                  'totalInches': 0,
+                                };
+                              }
+
+                              groupedTotals[tree.timberTypeName]!['count'] += 1;
+                              groupedTotals[tree.timberTypeName]!['totalCubicFeet'] += tree.cubicFeet;
+                              groupedTotals[tree.timberTypeName]!['totalInches'] += tree.inches;
+                            }
+
+                            // Convert excess inches to cubic feet
+                            groupedTotals.forEach((key, value) {
+                              final totalInches = value['totalInches'] as int;
+                              final extraCubicFeet = totalInches ~/ 12;
+                              final remainingInches = totalInches % 12;
+
+                              value['totalCubicFeet'] = (value['totalCubicFeet'] as int) + extraCubicFeet;
+                              value['totalInches'] = remainingInches;
+                            });
+
+                            return Card(
+                              elevation: 0,
+                              color: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                side: BorderSide(color: Colors.grey.shade300),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Total Volume',
+                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    ...groupedTotals.entries.map((entry) {
+                                      final typeName = entry.key;
+                                      final count = entry.value['count'] as int;
+                                      final cubicFeet = entry.value['totalCubicFeet'] as int;
+                                      final inches = entry.value['totalInches'] as int;
+
+                                      return Padding(
+                                        padding: const EdgeInsets.only(bottom: 8),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '$typeName:',
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              '$cubicFeet ft³ $inches in',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                                color: Colors.deepOrange,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              '($count trees)',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: Colors.grey.shade600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       const SizedBox(height: 16),
 
                       // Added Trees List (StreamBuilder)
@@ -541,11 +728,13 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                             }
 
                             final trees = snapshot.data!;
+                            final totalTrees = trees.length;
+
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Added Trees (${trees.length})',
+                                  'Trees List ($totalTrees)',
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleMedium
@@ -553,98 +742,238 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                         fontWeight: FontWeight.bold,
                                       ),
                                 ),
-                                const SizedBox(height: 8),
-                                ...trees.map((tree) => Card(
-                                      margin: const EdgeInsets.only(bottom: 8),
-                                      child: ListTile(
-                                        leading: const Icon(Icons.forest),
-                                        title: Text(tree.timberTypeName),
-                                        subtitle: Text(
-                                          'L: ${tree.length}ft, C: ${tree.circumference}in\n${tree.volumeString}',
-                                        ),
-                                        trailing: IconButton(
-                                          icon: const Icon(Icons.delete,
-                                              color: Colors.red),
-                                          onPressed: () => _deleteTree(tree),
-                                        ),
+                                const SizedBox(height: 12),
+                                ...trees.asMap().entries.map((entry) {
+                                  final position = entry.key; // 0-based position
+                                  final index = position + 1; // Position 0 = Tree #1, Position 1 = Tree #2, etc.
+                                  final tree = entry.value;
+
+                                  return Card(
+                                    elevation: 0,
+                                    color: Colors.white,
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(color: Colors.grey.shade300),
+                                    ),
+                                    child: IntrinsicHeight(
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          // Vertical orange bar on left
+                                          Container(
+                                            width: 4,
+                                            decoration: BoxDecoration(
+                                              color: Colors.deepOrange,
+                                              borderRadius: const BorderRadius.only(
+                                                topLeft: Radius.circular(8),
+                                                bottomLeft: Radius.circular(8),
+                                              ),
+                                            ),
+                                          ),
+
+                                          // Main content
+                                          Expanded(
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(12.0),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  // Row 1: Badge, Type name, Delete icon
+                                                  Row(
+                                                    children: [
+                                                      // Orange circular badge with number
+                                                      Container(
+                                                        width: 32,
+                                                        height: 32,
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.deepOrange,
+                                                          shape: BoxShape.circle,
+                                                        ),
+                                                        child: Center(
+                                                          child: Text(
+                                                            '$index',
+                                                            style: const TextStyle(
+                                                              color: Colors.white,
+                                                              fontSize: 14,
+                                                              fontWeight: FontWeight.bold,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 12),
+
+                                                      // Timber type name
+                                                      Expanded(
+                                                        child: Text(
+                                                          tree.timberTypeName,
+                                                          style: const TextStyle(
+                                                            fontSize: 16,
+                                                            fontWeight: FontWeight.w600,
+                                                            color: Colors.black87,
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                      // Delete icon
+                                                      IconButton(
+                                                        icon: Icon(Icons.delete_outline, color: Colors.grey.shade600, size: 22),
+                                                        onPressed: () => _deleteTree(tree),
+                                                        padding: EdgeInsets.zero,
+                                                        constraints: const BoxConstraints(
+                                                          minWidth: 36,
+                                                          minHeight: 36,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 12),
+
+                                                  // Row 2: Three columns with icons
+                                                  Row(
+                                                    children: [
+                                                      // LENGTH column
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            Row(
+                                                              children: [
+                                                                Icon(Icons.straighten, size: 14, color: Colors.deepOrange),
+                                                                const SizedBox(width: 4),
+                                                                Text(
+                                                                  'LENGTH',
+                                                                  style: TextStyle(
+                                                                    fontSize: 10,
+                                                                    fontWeight: FontWeight.w600,
+                                                                    color: Colors.grey.shade500,
+                                                                    letterSpacing: 0.5,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            const SizedBox(height: 4),
+                                                            Text(
+                                                              '${tree.length} ft',
+                                                              style: const TextStyle(
+                                                                fontSize: 14,
+                                                                fontWeight: FontWeight.w500,
+                                                                color: Colors.black87,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+
+                                                      // CIRCUM. column
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            Row(
+                                                              children: [
+                                                                Icon(Icons.circle_outlined, size: 14, color: Colors.deepOrange),
+                                                                const SizedBox(width: 4),
+                                                                Text(
+                                                                  'CIRCUM.',
+                                                                  style: TextStyle(
+                                                                    fontSize: 10,
+                                                                    fontWeight: FontWeight.w600,
+                                                                    color: Colors.grey.shade500,
+                                                                    letterSpacing: 0.5,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            const SizedBox(height: 4),
+                                                            Text(
+                                                              '${tree.circumference} in',
+                                                              style: const TextStyle(
+                                                                fontSize: 14,
+                                                                fontWeight: FontWeight.w500,
+                                                                color: Colors.black87,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+
+                                                      // VOLUME column
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            Row(
+                                                              children: [
+                                                                Icon(Icons.view_in_ar_outlined, size: 14, color: Colors.deepOrange),
+                                                                const SizedBox(width: 4),
+                                                                Text(
+                                                                  'VOLUME',
+                                                                  style: TextStyle(
+                                                                    fontSize: 10,
+                                                                    fontWeight: FontWeight.w600,
+                                                                    color: Colors.grey.shade500,
+                                                                    letterSpacing: 0.5,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            const SizedBox(height: 4),
+                                                            Text(
+                                                              tree.volumeString,
+                                                              style: const TextStyle(
+                                                                fontSize: 14,
+                                                                fontWeight: FontWeight.w500,
+                                                                color: Colors.black87,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    )),
+                                    ),
+                                  );
+                                }).toList(),
                               ],
                             );
                           },
                         ),
                       const SizedBox(height: 16),
 
-                      // Totals by Timber Type (StreamBuilder)
-                      if (_currentLoadId != null)
-                        StreamBuilder<Load?>(
-                          stream: _loadService
-                              .getLoads(_authService.currentUser!.uid)
-                              .map((loads) => loads.firstWhere(
-                                    (l) => l.id == _currentLoadId,
-                                    orElse: () => loads.first,
-                                  )),
-                          builder: (context, snapshot) {
-                            if (!snapshot.hasData ||
-                                snapshot.data!.totals.isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-
-                            final totals = snapshot.data!.totals;
-                            return Card(
-                              elevation: 2,
-                              color: Colors.blue.shade50,
-                              child: Padding(
-                                padding: const EdgeInsets.all(16.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Totals by Type',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    ...totals.entries.map((entry) => Padding(
-                                          padding:
-                                              const EdgeInsets.only(bottom: 4),
-                                          child: Text(
-                                            '${entry.key}: ${entry.value}',
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        )),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      const SizedBox(height: 16),
-
                       // Note Field
-                      TextFormField(
-                        controller: _noteController,
-                        decoration: InputDecoration(
-                          labelText: 'Note (Optional)',
-                          hintText: 'Add any notes',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
+                      Card(
+                        elevation: 0,
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12.0),
+                          child: TextFormField(
+                            controller: _noteController,
+                            decoration: const InputDecoration(
+                              labelText: 'Note (Optional)',
+                              hintText: 'Add any notes',
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                            maxLines: 3,
+                            onChanged: (value) {
+                              // Auto-save note after typing
+                              Future.delayed(const Duration(seconds: 1), () {
+                                _updateLoadMetadata();
+                              });
+                            },
                           ),
                         ),
-                        maxLines: 3,
-                        onChanged: (value) {
-                          // Auto-save note after typing
-                          Future.delayed(const Duration(seconds: 1), () {
-                            _updateLoadMetadata();
-                          });
-                        },
                       ),
                     ],
                   ),
