@@ -230,7 +230,8 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
 
     // Defensive check: Ensure at least one tree has been added
     if (_treeCount == 0) {
-      _showSnackBar('Please add at least one tree before completing the load', Colors.red);
+      _showSnackBar('Please add at least one tree before completing the load',
+          Colors.red);
       return;
     }
 
@@ -269,7 +270,9 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
 
     await _loadService.updateLoad(
       id: _currentLoadId!,
-      title: _titleController.text.isEmpty ? 'Untitled Load' : _titleController.text,
+      title: _titleController.text.isEmpty
+          ? 'Untitled Load'
+          : _titleController.text,
       note: _noteController.text.isEmpty ? null : _noteController.text,
     );
   }
@@ -349,9 +352,12 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: isDraft ? Colors.orange.shade100 : Colors.green.shade100,
+                              color: isDraft
+                                  ? Colors.orange.shade100
+                                  : Colors.green.shade100,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -359,15 +365,17 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: isDraft ? Colors.orange.shade700 : Colors.green.shade700,
+                                color: isDraft
+                                    ? Colors.orange.shade700
+                                    : Colors.green.shade700,
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             widget.load?.date != null
-                              ? '${widget.load!.date.month}/${widget.load!.date.day}/${widget.load!.date.year}'
-                              : '${DateTime.now().month}/${DateTime.now().day}/${DateTime.now().year}',
+                                ? '${widget.load!.date.month}/${widget.load!.date.day}/${widget.load!.date.year}'
+                                : '${DateTime.now().month}/${DateTime.now().day}/${DateTime.now().year}',
                             style: TextStyle(
                               fontSize: 14,
                               color: Colors.grey.shade600,
@@ -427,7 +435,8 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                               // Header
                               const Row(
                                 children: [
-                                  Icon(Icons.add, color: Colors.white, size: 20),
+                                  Icon(Icons.add,
+                                      color: Colors.white, size: 20),
                                   SizedBox(width: 4),
                                   Text(
                                     'Quick Add Tree',
@@ -458,13 +467,17 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                         decoration: const InputDecoration(
                                           hintText: 'Type',
                                           isDense: true,
-                                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                          contentPadding: EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 12),
                                           border: InputBorder.none,
                                         ),
-                                        items: _availableTimberTypes.map((type) {
+                                        items:
+                                            _availableTimberTypes.map((type) {
                                           return DropdownMenuItem(
                                             value: type.name,
-                                            child: Text(type.name, style: const TextStyle(fontSize: 14)),
+                                            child: Text(type.name,
+                                                style: const TextStyle(
+                                                    fontSize: 14)),
                                           );
                                         }).toList(),
                                         onChanged: (value) {
@@ -489,13 +502,15 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                         decoration: const InputDecoration(
                                           hintText: 'Length (ft)',
                                           isDense: true,
-                                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                          contentPadding: EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 12),
                                           border: InputBorder.none,
                                         ),
                                         style: const TextStyle(fontSize: 14),
                                         keyboardType: TextInputType.number,
                                         inputFormatters: [
-                                          FilteringTextInputFormatter.digitsOnly,
+                                          FilteringTextInputFormatter
+                                              .digitsOnly,
                                         ],
                                       ),
                                     ),
@@ -514,16 +529,15 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                         decoration: const InputDecoration(
                                           hintText: 'Circum. (in)',
                                           isDense: true,
-                                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                          contentPadding: EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 12),
                                           border: InputBorder.none,
                                         ),
                                         style: const TextStyle(fontSize: 14),
                                         keyboardType: TextInputType.number,
-                                        scrollPadding: EdgeInsets.only(
-                                          bottom: MediaQuery.of(context).viewInsets.bottom + 70,
-                                        ),
                                         inputFormatters: [
-                                          FilteringTextInputFormatter.digitsOnly,
+                                          FilteringTextInputFormatter
+                                              .digitsOnly,
                                         ],
                                       ),
                                     ),
@@ -534,13 +548,14 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
 
                               // Volume and Add Button Row
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   // Volume Display
                                   Text(
                                     _calculatedVolume != null
-                                      ? 'Volume: $_calculatedVolume'
-                                      : 'Enter values to calculate',
+                                        ? 'Volume: $_calculatedVolume'
+                                        : 'Enter values to calculate',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 14,
@@ -556,7 +571,8 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.white,
                                       foregroundColor: Colors.deepOrange,
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 16, vertical: 8),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(8),
                                       ),
@@ -583,10 +599,12 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                             final trees = snapshot.data!;
 
                             // Group trees by timber type and calculate totals
-                            final Map<String, Map<String, dynamic>> groupedTotals = {};
+                            final Map<String, Map<String, dynamic>>
+                                groupedTotals = {};
 
                             for (var tree in trees) {
-                              if (!groupedTotals.containsKey(tree.timberTypeName)) {
+                              if (!groupedTotals
+                                  .containsKey(tree.timberTypeName)) {
                                 groupedTotals[tree.timberTypeName] = {
                                   'count': 0,
                                   'totalCubicFeet': 0,
@@ -595,8 +613,10 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                               }
 
                               groupedTotals[tree.timberTypeName]!['count'] += 1;
-                              groupedTotals[tree.timberTypeName]!['totalCubicFeet'] += tree.cubicFeet;
-                              groupedTotals[tree.timberTypeName]!['totalInches'] += tree.inches;
+                              groupedTotals[tree.timberTypeName]![
+                                  'totalCubicFeet'] += tree.cubicFeet;
+                              groupedTotals[tree.timberTypeName]![
+                                  'totalInches'] += tree.inches;
                             }
 
                             // Convert excess inches to cubic feet
@@ -605,7 +625,9 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                               final extraCubicFeet = totalInches ~/ 12;
                               final remainingInches = totalInches % 12;
 
-                              value['totalCubicFeet'] = (value['totalCubicFeet'] as int) + extraCubicFeet;
+                              value['totalCubicFeet'] =
+                                  (value['totalCubicFeet'] as int) +
+                                      extraCubicFeet;
                               value['totalInches'] = remainingInches;
                             });
 
@@ -623,19 +645,25 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                   children: [
                                     Text(
                                       'Total Volume',
-                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                     ),
                                     const SizedBox(height: 12),
                                     ...groupedTotals.entries.map((entry) {
                                       final typeName = entry.key;
                                       final count = entry.value['count'] as int;
-                                      final cubicFeet = entry.value['totalCubicFeet'] as int;
-                                      final inches = entry.value['totalInches'] as int;
+                                      final cubicFeet =
+                                          entry.value['totalCubicFeet'] as int;
+                                      final inches =
+                                          entry.value['totalInches'] as int;
 
                                       return Padding(
-                                        padding: const EdgeInsets.only(bottom: 8),
+                                        padding:
+                                            const EdgeInsets.only(bottom: 8),
                                         child: Row(
                                           children: [
                                             Expanded(
@@ -649,7 +677,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                             ),
                                             Text(
                                               '$cubicFeet ft³ $inches in',
-                                              style: TextStyle(
+                                              style: const TextStyle(
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,
                                                 color: Colors.deepOrange,
@@ -744,8 +772,10 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                 ),
                                 const SizedBox(height: 12),
                                 ...trees.asMap().entries.map((entry) {
-                                  final position = entry.key; // 0-based position
-                                  final index = position + 1; // Position 0 = Tree #1, Position 1 = Tree #2, etc.
+                                  final position =
+                                      entry.key; // 0-based position
+                                  final index = position +
+                                      1; // Position 0 = Tree #1, Position 1 = Tree #2, etc.
                                   final tree = entry.value;
 
                                   return Card(
@@ -754,18 +784,20 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                     margin: const EdgeInsets.only(bottom: 8),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
-                                      side: BorderSide(color: Colors.grey.shade300),
+                                      side: BorderSide(
+                                          color: Colors.grey.shade300),
                                     ),
                                     child: IntrinsicHeight(
                                       child: Row(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
                                         children: [
                                           // Vertical orange bar on left
                                           Container(
                                             width: 4,
-                                            decoration: BoxDecoration(
+                                            decoration: const BoxDecoration(
                                               color: Colors.deepOrange,
-                                              borderRadius: const BorderRadius.only(
+                                              borderRadius: BorderRadius.only(
                                                 topLeft: Radius.circular(8),
                                                 bottomLeft: Radius.circular(8),
                                               ),
@@ -775,9 +807,11 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                           // Main content
                                           Expanded(
                                             child: Padding(
-                                              padding: const EdgeInsets.all(12.0),
+                                              padding:
+                                                  const EdgeInsets.all(12.0),
                                               child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
                                                   // Row 1: Badge, Type name, Delete icon
                                                   Row(
@@ -786,17 +820,24 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                       Container(
                                                         width: 32,
                                                         height: 32,
-                                                        decoration: BoxDecoration(
-                                                          color: Colors.deepOrange,
-                                                          shape: BoxShape.circle,
+                                                        decoration:
+                                                            const BoxDecoration(
+                                                          color:
+                                                              Colors.deepOrange,
+                                                          shape:
+                                                              BoxShape.circle,
                                                         ),
                                                         child: Center(
                                                           child: Text(
                                                             '$index',
-                                                            style: const TextStyle(
-                                                              color: Colors.white,
+                                                            style:
+                                                                const TextStyle(
+                                                              color:
+                                                                  Colors.white,
                                                               fontSize: 14,
-                                                              fontWeight: FontWeight.bold,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
                                                             ),
                                                           ),
                                                         ),
@@ -807,20 +848,31 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                       Expanded(
                                                         child: Text(
                                                           tree.timberTypeName,
-                                                          style: const TextStyle(
+                                                          style:
+                                                              const TextStyle(
                                                             fontSize: 16,
-                                                            fontWeight: FontWeight.w600,
-                                                            color: Colors.black87,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            color:
+                                                                Colors.black87,
                                                           ),
                                                         ),
                                                       ),
 
                                                       // Delete icon
                                                       IconButton(
-                                                        icon: Icon(Icons.delete_outline, color: Colors.grey.shade600, size: 22),
-                                                        onPressed: () => _deleteTree(tree),
-                                                        padding: EdgeInsets.zero,
-                                                        constraints: const BoxConstraints(
+                                                        icon: Icon(
+                                                            Icons
+                                                                .delete_outline,
+                                                            color: Colors
+                                                                .grey.shade600,
+                                                            size: 22),
+                                                        onPressed: () =>
+                                                            _deleteTree(tree),
+                                                        padding:
+                                                            EdgeInsets.zero,
+                                                        constraints:
+                                                            const BoxConstraints(
                                                           minWidth: 36,
                                                           minHeight: 36,
                                                         ),
@@ -835,30 +887,50 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                       // LENGTH column
                                                       Expanded(
                                                         child: Column(
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
                                                           children: [
                                                             Row(
                                                               children: [
-                                                                Icon(Icons.straighten, size: 14, color: Colors.deepOrange),
-                                                                const SizedBox(width: 4),
+                                                                const Icon(
+                                                                    Icons
+                                                                        .straighten,
+                                                                    size: 14,
+                                                                    color: Colors
+                                                                        .deepOrange),
+                                                                const SizedBox(
+                                                                    width: 4),
                                                                 Text(
                                                                   'LENGTH',
-                                                                  style: TextStyle(
-                                                                    fontSize: 10,
-                                                                    fontWeight: FontWeight.w600,
-                                                                    color: Colors.grey.shade500,
-                                                                    letterSpacing: 0.5,
+                                                                  style:
+                                                                      TextStyle(
+                                                                    fontSize:
+                                                                        10,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w600,
+                                                                    color: Colors
+                                                                        .grey
+                                                                        .shade500,
+                                                                    letterSpacing:
+                                                                        0.5,
                                                                   ),
                                                                 ),
                                                               ],
                                                             ),
-                                                            const SizedBox(height: 4),
+                                                            const SizedBox(
+                                                                height: 4),
                                                             Text(
                                                               '${tree.length} ft',
-                                                              style: const TextStyle(
+                                                              style:
+                                                                  const TextStyle(
                                                                 fontSize: 14,
-                                                                fontWeight: FontWeight.w500,
-                                                                color: Colors.black87,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w500,
+                                                                color: Colors
+                                                                    .black87,
                                                               ),
                                                             ),
                                                           ],
@@ -868,30 +940,50 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                       // CIRCUM. column
                                                       Expanded(
                                                         child: Column(
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
                                                           children: [
                                                             Row(
                                                               children: [
-                                                                Icon(Icons.circle_outlined, size: 14, color: Colors.deepOrange),
-                                                                const SizedBox(width: 4),
+                                                                const Icon(
+                                                                    Icons
+                                                                        .circle_outlined,
+                                                                    size: 14,
+                                                                    color: Colors
+                                                                        .deepOrange),
+                                                                const SizedBox(
+                                                                    width: 4),
                                                                 Text(
                                                                   'CIRCUM.',
-                                                                  style: TextStyle(
-                                                                    fontSize: 10,
-                                                                    fontWeight: FontWeight.w600,
-                                                                    color: Colors.grey.shade500,
-                                                                    letterSpacing: 0.5,
+                                                                  style:
+                                                                      TextStyle(
+                                                                    fontSize:
+                                                                        10,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w600,
+                                                                    color: Colors
+                                                                        .grey
+                                                                        .shade500,
+                                                                    letterSpacing:
+                                                                        0.5,
                                                                   ),
                                                                 ),
                                                               ],
                                                             ),
-                                                            const SizedBox(height: 4),
+                                                            const SizedBox(
+                                                                height: 4),
                                                             Text(
                                                               '${tree.circumference} in',
-                                                              style: const TextStyle(
+                                                              style:
+                                                                  const TextStyle(
                                                                 fontSize: 14,
-                                                                fontWeight: FontWeight.w500,
-                                                                color: Colors.black87,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w500,
+                                                                color: Colors
+                                                                    .black87,
                                                               ),
                                                             ),
                                                           ],
@@ -901,30 +993,50 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                       // VOLUME column
                                                       Expanded(
                                                         child: Column(
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
                                                           children: [
                                                             Row(
                                                               children: [
-                                                                Icon(Icons.view_in_ar_outlined, size: 14, color: Colors.deepOrange),
-                                                                const SizedBox(width: 4),
+                                                                const Icon(
+                                                                    Icons
+                                                                        .view_in_ar_outlined,
+                                                                    size: 14,
+                                                                    color: Colors
+                                                                        .deepOrange),
+                                                                const SizedBox(
+                                                                    width: 4),
                                                                 Text(
                                                                   'VOLUME',
-                                                                  style: TextStyle(
-                                                                    fontSize: 10,
-                                                                    fontWeight: FontWeight.w600,
-                                                                    color: Colors.grey.shade500,
-                                                                    letterSpacing: 0.5,
+                                                                  style:
+                                                                      TextStyle(
+                                                                    fontSize:
+                                                                        10,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w600,
+                                                                    color: Colors
+                                                                        .grey
+                                                                        .shade500,
+                                                                    letterSpacing:
+                                                                        0.5,
                                                                   ),
                                                                 ),
                                                               ],
                                                             ),
-                                                            const SizedBox(height: 4),
+                                                            const SizedBox(
+                                                                height: 4),
                                                             Text(
                                                               tree.volumeString,
-                                                              style: const TextStyle(
+                                                              style:
+                                                                  const TextStyle(
                                                                 fontSize: 14,
-                                                                fontWeight: FontWeight.w500,
-                                                                color: Colors.black87,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w500,
+                                                                color: Colors
+                                                                    .black87,
                                                               ),
                                                             ),
                                                           ],
@@ -1021,14 +1133,16 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
 
                       // Complete/Update Button
                       FilledButton.icon(
-                        onPressed: (_treeCount > 0 && !_isLoading) ? _saveLoad : null,
+                        onPressed:
+                            (_treeCount > 0 && !_isLoading) ? _saveLoad : null,
                         icon: _isLoading
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.5,
-                                  valueColor: AlwaysStoppedAnimation(Colors.white),
+                                  valueColor:
+                                      AlwaysStoppedAnimation(Colors.white),
                                 ),
                               )
                             : Icon(
@@ -1044,8 +1158,10 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                         ),
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: Theme.of(context).colorScheme.primary,
-                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                          backgroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          foregroundColor:
+                              Theme.of(context).colorScheme.onPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
