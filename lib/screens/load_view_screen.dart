@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models/load.dart';
 import '../models/tree.dart';
 import '../services/tree_service.dart';
+import '../widgets/load_menu_button.dart';
 import 'load_form_screen.dart';
 
 class LoadViewScreen extends StatefulWidget {
@@ -155,13 +156,56 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Load Details'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black87),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Load Details',
+              style: TextStyle(
+                color: Colors.black87,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Row(
+              children: [
+                Text(
+                  DateFormat('MMM d, yyyy').format(widget.load.date),
+                  style: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: isDraft ? Colors.orange.shade100 : Colors.green.shade100,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    isDraft ? 'Draft' : 'Completed',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: isDraft ? Colors.orange.shade700 : Colors.green.shade700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit),
-            tooltip: 'Edit Load',
-            onPressed: () {
+          LoadMenuButton(
+            load: widget.load,
+            onEdit: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
