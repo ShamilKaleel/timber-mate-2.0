@@ -9,6 +9,7 @@ import '../services/tree_service.dart';
 import '../services/timber_type_service.dart';
 import '../services/auth_service.dart';
 import '../services/hoppus_service.dart';
+import '../theme/app_theme.dart';
 
 class LoadFormScreen extends StatefulWidget {
   final Load? load; // Null for create, non-null for edit
@@ -187,7 +188,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
       // Update load totals
       await _loadService.updateLoadTotals(_currentLoadId!);
       _clearTreeInputs();
-      _showSnackBar('Tree added', Colors.green);
+      _showSnackBar('Tree added', AppTheme.successColor);
     } else {
       _showSnackBar(result['message'], Colors.red);
     }
@@ -213,7 +214,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
     if (result['success'] == true) {
       // Update load totals
       await _loadService.updateLoadTotals(_currentLoadId!);
-      _showSnackBar('Tree deleted', Colors.green);
+      _showSnackBar('Tree deleted', AppTheme.successColor);
     } else {
       _showSnackBar(result['message'], Colors.red);
     }
@@ -257,7 +258,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
         Navigator.pop(context);
         _showSnackBar(
           widget.load?.status == 'draft' ? 'Load completed' : 'Load updated',
-          Colors.green,
+          AppTheme.successColor,
         );
       }
     } else {
@@ -318,7 +319,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
               Text(
                 'Setting up...',
                 style: TextStyle(
-                  color: Colors.grey.shade600,
+                  color: AppTheme.secondaryTextColor,
                   fontSize: 12,
                 ),
               ),
@@ -373,7 +374,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                   Text(
                     DateFormat('MMM d, yyyy').format(widget.load?.date ?? DateTime.now()),
                     style: TextStyle(
-                      color: Colors.grey.shade600,
+                      color: AppTheme.secondaryTextColor,
                       fontSize: 12,
                     ),
                   ),
@@ -381,15 +382,15 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: isDraft ? Colors.orange.shade100 : Colors.green.shade100,
-                      borderRadius: BorderRadius.circular(4),
+                      color: isDraft ? AppTheme.draftBadgeBackground : AppTheme.completedBadgeBackground,
+                      borderRadius: BorderRadius.circular(AppTheme.smallBorderRadius),
                     ),
                     child: Text(
                       isDraft ? 'Draft' : 'Completed',
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: isDraft ? Colors.orange.shade700 : Colors.green.shade700,
+                        color: isDraft ? AppTheme.draftBadgeText : AppTheme.completedBadgeText,
                       ),
                     ),
                   ),
@@ -413,56 +414,37 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                         elevation: 0,
                         color: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                           side: BorderSide(color: Colors.grey.shade300),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: TextFormField(
-                            controller: _titleController,
-                            decoration: const InputDecoration(
-                              labelText: 'Title',
-                              hintText: 'Enter load title',
-                              border: InputBorder.none,
-                              isDense: true,
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Please enter a title';
-                              }
-                              return null;
-                            },
-                            onChanged: (value) {
-                              // Auto-save title after typing
-                              Future.delayed(const Duration(seconds: 1), () {
-                                _updateLoadMetadata();
-                              });
-                            },
+                        child: TextFormField(
+                          controller: _titleController,
+                          decoration: const InputDecoration(
+                            labelText: 'Title',
+                            hintText: 'Enter load title',
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.all(12.0),
                           ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Please enter a title';
+                            }
+                            return null;
+                          },
+                          onChanged: (value) {
+                            // Auto-save title after typing
+                            Future.delayed(const Duration(seconds: 1), () {
+                              _updateLoadMetadata();
+                            });
+                          },
                         ),
                       ),
                       const SizedBox(height: 16),
 
                       // Quick Add Tree Section (Orange Gradient Card)
                       Container(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFFFF6B00),
-                              Color(0xFFFF8E3C),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.orange.withOpacity(0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
+                        decoration: AppTheme.gradientCardDecoration(),
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: Column(
@@ -494,7 +476,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                     child: Container(
                                       decoration: BoxDecoration(
                                         color: Colors.white,
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                                       ),
                                       child: DropdownButtonFormField<String>(
                                         value: _selectedTimberType,
@@ -531,7 +513,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                     child: Container(
                                       decoration: BoxDecoration(
                                         color: Colors.white,
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                                       ),
                                       child: TextFormField(
                                         controller: _lengthController,
@@ -558,7 +540,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                     child: Container(
                                       decoration: BoxDecoration(
                                         color: Colors.white,
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                                       ),
                                       child: TextFormField(
                                         controller: _circumferenceController,
@@ -606,11 +588,11 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                     label: const Text('Add'),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.white,
-                                      foregroundColor: Colors.deepOrange,
+                                      foregroundColor: AppTheme.deepOrange,
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 16, vertical: 8),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                                       ),
                                       elevation: 0,
                                     ),
@@ -671,7 +653,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                               elevation: 0,
                               color: Colors.white,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                                 side: BorderSide(color: Colors.grey.shade300),
                               ),
                               child: Padding(
@@ -716,7 +698,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                               style: const TextStyle(
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,
-                                                color: Colors.deepOrange,
+                                                color: AppTheme.deepOrange,
                                               ),
                                             ),
                                             const SizedBox(width: 8),
@@ -724,7 +706,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                               '($count trees)',
                                               style: TextStyle(
                                                 fontSize: 13,
-                                                color: Colors.grey.shade600,
+                                                color: AppTheme.secondaryTextColor,
                                               ),
                                             ),
                                           ],
@@ -760,11 +742,11 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                   builder: (context, constraints) {
                                     return CustomPaint(
                                       painter: DashedBorderPainter(
-                                        color: Colors.grey.shade400,
+                                        color: AppTheme.borderColor,
                                         strokeWidth: 1.5,
                                         dashWidth: 6,
                                         dashSpace: 4,
-                                        radius: 12,
+                                        radius: AppTheme.borderRadius,
                                       ),
                                       child: Container(
                                         width: constraints.maxWidth,
@@ -772,7 +754,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                         decoration: BoxDecoration(
                                           color: Colors.white,
                                           borderRadius:
-                                              BorderRadius.circular(12),
+                                              BorderRadius.circular(AppTheme.borderRadius),
                                         ),
                                         child: Column(
                                           mainAxisAlignment:
@@ -782,13 +764,13 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                               width: 56,
                                               height: 56,
                                               decoration: BoxDecoration(
-                                                color: Colors.orange.shade50,
+                                                color: AppTheme.lightOrangeBackground,
                                                 shape: BoxShape.circle,
                                               ),
                                               child: const Icon(
                                                 Icons.add,
                                                 size: 28,
-                                                color: Colors.deepOrange,
+                                                color: AppTheme.deepOrange,
                                               ),
                                             ),
                                             const SizedBox(height: 16),
@@ -806,7 +788,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                               'Use the form above to add trees',
                                               textAlign: TextAlign.center,
                                               style: TextStyle(
-                                                color: Colors.grey.shade500,
+                                                color: AppTheme.labelTextColor,
                                                 fontSize: 13,
                                               ),
                                             ),
@@ -847,7 +829,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                     color: Colors.white,
                                     margin: const EdgeInsets.only(bottom: 8),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                                       side: BorderSide(
                                           color: Colors.grey.shade300),
                                     ),
@@ -860,10 +842,10 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                           Container(
                                             width: 4,
                                             decoration: const BoxDecoration(
-                                              color: Colors.deepOrange,
+                                              color: AppTheme.deepOrange,
                                               borderRadius: BorderRadius.only(
-                                                topLeft: Radius.circular(8),
-                                                bottomLeft: Radius.circular(8),
+                                                topLeft: Radius.circular(AppTheme.cardBorderRadius),
+                                                bottomLeft: Radius.circular(AppTheme.cardBorderRadius),
                                               ),
                                             ),
                                           ),
@@ -887,7 +869,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                         decoration:
                                                             const BoxDecoration(
                                                           color:
-                                                              Colors.deepOrange,
+                                                              AppTheme.deepOrange,
                                                           shape:
                                                               BoxShape.circle,
                                                         ),
@@ -928,8 +910,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                         icon: Icon(
                                                             Icons
                                                                 .delete_outline,
-                                                            color: Colors
-                                                                .grey.shade600,
+                                                            color: AppTheme.secondaryTextColor,
                                                             size: 22),
                                                         onPressed: () =>
                                                             _deleteTree(tree),
@@ -961,8 +942,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                                     Icons
                                                                         .straighten,
                                                                     size: 14,
-                                                                    color: Colors
-                                                                        .deepOrange),
+                                                                    color: AppTheme.deepOrange),
                                                                 const SizedBox(
                                                                     width: 4),
                                                                 Text(
@@ -974,9 +954,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                                     fontWeight:
                                                                         FontWeight
                                                                             .w600,
-                                                                    color: Colors
-                                                                        .grey
-                                                                        .shade500,
+                                                                    color: AppTheme.labelTextColor,
                                                                     letterSpacing:
                                                                         0.5,
                                                                   ),
@@ -1014,8 +992,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                                     Icons
                                                                         .circle_outlined,
                                                                     size: 14,
-                                                                    color: Colors
-                                                                        .deepOrange),
+                                                                    color: AppTheme.deepOrange),
                                                                 const SizedBox(
                                                                     width: 4),
                                                                 Text(
@@ -1027,9 +1004,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                                     fontWeight:
                                                                         FontWeight
                                                                             .w600,
-                                                                    color: Colors
-                                                                        .grey
-                                                                        .shade500,
+                                                                    color: AppTheme.labelTextColor,
                                                                     letterSpacing:
                                                                         0.5,
                                                                   ),
@@ -1067,8 +1042,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                                     Icons
                                                                         .view_in_ar_outlined,
                                                                     size: 14,
-                                                                    color: Colors
-                                                                        .deepOrange),
+                                                                    color: AppTheme.deepOrange),
                                                                 const SizedBox(
                                                                     width: 4),
                                                                 Text(
@@ -1080,9 +1054,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                                                                     fontWeight:
                                                                         FontWeight
                                                                             .w600,
-                                                                    color: Colors
-                                                                        .grey
-                                                                        .shade500,
+                                                                    color: AppTheme.labelTextColor,
                                                                     letterSpacing:
                                                                         0.5,
                                                                   ),
@@ -1128,27 +1100,25 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                         elevation: 0,
                         color: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                           side: BorderSide(color: Colors.grey.shade300),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: TextFormField(
-                            controller: _noteController,
-                            decoration: const InputDecoration(
-                              labelText: 'Note (Optional)',
-                              hintText: 'Add any notes',
-                              border: InputBorder.none,
-                              isDense: true,
-                            ),
-                            maxLines: 3,
-                            onChanged: (value) {
-                              // Auto-save note after typing
-                              Future.delayed(const Duration(seconds: 1), () {
-                                _updateLoadMetadata();
-                              });
-                            },
+                        child: TextFormField(
+                          controller: _noteController,
+                          decoration: const InputDecoration(
+                            labelText: 'Note (Optional)',
+                            hintText: 'Add any notes',
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.all(12.0),
                           ),
+                          maxLines: 3,
+                          onChanged: (value) {
+                            // Auto-save note after typing
+                            Future.delayed(const Duration(seconds: 1), () {
+                              _updateLoadMetadata();
+                            });
+                          },
                         ),
                       ),
                     ],
@@ -1170,7 +1140,7 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
                               border: Border.all(color: Colors.blue.shade200),
                             ),
                             child: Row(
@@ -1221,12 +1191,6 @@ class _LoadFormScreenState extends State<LoadFormScreen> {
                           ),
                         ),
                         style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: Colors.deepOrange,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
                           minimumSize: const Size.fromHeight(48),
                         ),
                       ),

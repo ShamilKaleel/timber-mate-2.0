@@ -155,6 +155,7 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
     final isDraft = widget.load.status == 'draft';
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -221,104 +222,89 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Title
-            Text(
-              widget.load.title,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 8),
-
-            // Date and Status
-            Row(
-              children: [
-                Icon(
-                  Icons.calendar_today,
-                  size: 16,
-                  color: Colors.grey.shade600,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  dateFormat.format(widget.load.date),
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isDraft ? Colors.orange.shade50 : Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isDraft
-                          ? Colors.orange.shade200
-                          : Colors.green.shade200,
-                    ),
-                  ),
-                  child: Text(
-                    isDraft ? 'Draft' : 'Completed',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDraft
-                          ? Colors.orange.shade700
-                          : Colors.green.shade700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Note (if exists)
-            if (widget.load.note != null && widget.load.note!.isNotEmpty) ...[
+            // Title Card
+            if (widget.load.title.isNotEmpty)
               Card(
-                elevation: 1,
+                elevation: 0,
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.note,
-                            size: 18,
-                            color: Colors.grey.shade700,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Note',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
                       Text(
-                        widget.load.note!,
+                        'Title',
                         style: TextStyle(
-                          color: Colors.grey.shade800,
-                          height: 1.4,
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.load.title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
+            const SizedBox(height: 16),
+
+            // Note Card (if exists)
+            if (widget.load.note != null && widget.load.note!.isNotEmpty)
+              Card(
+                elevation: 0,
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Note',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.load.note!,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            if (widget.load.note != null && widget.load.note!.isNotEmpty)
               const SizedBox(height: 16),
-            ],
 
             // Filter Section
             Card(
-              elevation: 2,
+              elevation: 0,
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(color: Colors.grey.shade300),
+              ),
               child: Column(
                 children: [
                   ListTile(
@@ -592,7 +578,12 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
 
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return Card(
-                    elevation: 1,
+                    elevation: 0,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      side: BorderSide(color: Colors.grey.shade300),
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(32.0),
                       child: Column(
@@ -664,7 +655,12 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                     else
                       ...filteredTrees.map((tree) => Card(
                             margin: const EdgeInsets.only(bottom: 8),
-                            elevation: 1,
+                            elevation: 0,
+                            color: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              side: BorderSide(color: Colors.grey.shade300),
+                            ),
                             child: ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: Colors.green.shade100,
@@ -709,8 +705,12 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                     if (filteredTotals.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       Card(
-                        elevation: 2,
-                        color: Colors.blue.shade50,
+                        elevation: 0,
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: Colors.grey.shade300),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: Column(
