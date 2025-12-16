@@ -24,6 +24,14 @@ class Validators {
     return validateNumber(value, 'Circumference');
   }
 
+  static String? validatePrice(String? value) {
+    return validateNumber(value, 'Price');
+  }
+
+  static String? validatePositiveNumber(String? value, String fieldName) {
+    return validateNumber(value, fieldName);
+  }
+
   static String? validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email is required';

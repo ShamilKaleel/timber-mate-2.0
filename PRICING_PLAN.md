@@ -147,9 +147,9 @@ loads/{loadId}/
 4. User taps "Add Pricing" FAB → PriceEntryFormScreen
 5. User selects timber type from dropdown (e.g., "Teak")
 6. Form loads unpriced Teak trees as checklist
-7. User enters price per cubic foot (e.g., $50)
+7. User enters price per cubic foot (e.g., 50)
 8. User selects trees with checkboxes
-9. Form shows real-time total: "5 trees, 12 ft³ 8 in, Total: $625.00"
+9. Form shows real-time total: "5 trees, 12 ft³ 8 in, Total: 625.00"
 10. User taps "Save" → Price entry created
 11. User returns to PricingScreen → New entry appears in list
 12. Repeat for other timber types in the load

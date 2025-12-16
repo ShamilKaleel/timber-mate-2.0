@@ -8,6 +8,7 @@ class Tree {
   final int cubicFeet; // volume result (integer)
   final int inches; // volume result (integer)
   final DateTime? createdAt; // timestamp for chronological sorting
+  final String? priceEntryId; // Reference to price entry (null = unpriced)
 
   const Tree({
     required this.id,
@@ -17,6 +18,7 @@ class Tree {
     required this.cubicFeet,
     required this.inches,
     this.createdAt,
+    this.priceEntryId,
   });
 
   // Factory constructor to create Tree from Firestore document
@@ -32,6 +34,7 @@ class Tree {
       createdAt: data['createdAt'] != null
           ? (data['createdAt'] as Timestamp).toDate()
           : null,
+      priceEntryId: data['priceEntryId'],
     );
   }
 
@@ -44,6 +47,7 @@ class Tree {
       'cubicFeet': cubicFeet,
       'inches': inches,
       if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
+      'priceEntryId': priceEntryId,
     };
   }
 
@@ -59,6 +63,7 @@ class Tree {
     int? cubicFeet,
     int? inches,
     DateTime? createdAt,
+    String? priceEntryId,
   }) {
     return Tree(
       id: id ?? this.id,
@@ -68,6 +73,7 @@ class Tree {
       cubicFeet: cubicFeet ?? this.cubicFeet,
       inches: inches ?? this.inches,
       createdAt: createdAt ?? this.createdAt,
+      priceEntryId: priceEntryId ?? this.priceEntryId,
     );
   }
 
@@ -87,7 +93,8 @@ class Tree {
         other.circumference == circumference &&
         other.cubicFeet == cubicFeet &&
         other.inches == inches &&
-        other.createdAt == createdAt;
+        other.createdAt == createdAt &&
+        other.priceEntryId == priceEntryId;
   }
 
   @override
@@ -98,6 +105,7 @@ class Tree {
         circumference.hashCode ^
         cubicFeet.hashCode ^
         inches.hashCode ^
-        createdAt.hashCode;
+        createdAt.hashCode ^
+        priceEntryId.hashCode;
   }
 }

@@ -106,12 +106,39 @@ class TreeService {
     required String treeId,
   }) async {
     try {
-      await _firestore
+      // Get tree document to check if it's priced
+      final treeDoc = await _firestore
           .collection(_loadsCollection)
           .doc(loadId)
           .collection(_treesSubcollection)
           .doc(treeId)
-          .delete();
+          .get();
+
+      if (!treeDoc.exists) {
+        return {
+          'success': false,
+          'message': 'Tree not found',
+        };
+      }
+
+      final treeData = treeDoc.data() as Map<String, dynamic>;
+      final priceEntryId = treeData['priceEntryId'];
+
+      // Delete the tree
+      await treeDoc.reference.delete();
+
+      // If tree was priced, remove it from the price entry's assignedTreeIds
+      if (priceEntryId != null) {
+        await _firestore
+            .collection(_loadsCollection)
+            .doc(loadId)
+            .collection('price_entries')
+            .doc(priceEntryId)
+            .update({
+          'assignedTreeIds': FieldValue.arrayRemove([treeId]),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
 
       return {
         'success': true,
