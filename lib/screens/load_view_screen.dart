@@ -31,6 +31,11 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
   List<String> _selectedTimberTypes = [];
   List<String> _availableTimberTypes = [];
 
+  // Sort state variables
+  String? _sortField; // "length", "circumference", "volume", or null
+  bool _sortAscending =
+      true; // true = ascending (Low to High), false = descending (High to Low)
+
   @override
   void dispose() {
     _lengthController.dispose();
@@ -62,7 +67,9 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
     setState(() {
       _lengthValue = lengthValue;
       _circumferenceValue = circumferenceValue;
-      _isFilterActive = _lengthValue != null || _circumferenceValue != null || _selectedTimberTypes.isNotEmpty;
+      _isFilterActive = _lengthValue != null ||
+          _circumferenceValue != null ||
+          _selectedTimberTypes.isNotEmpty;
       _showFilter = false;
     });
   }
@@ -108,11 +115,47 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
 
       // Timber type condition (OR logic for multiple types)
       bool matchesTimberType = _selectedTimberTypes.isEmpty ||
-                               _selectedTimberTypes.contains(tree.timberTypeName);
+          _selectedTimberTypes.contains(tree.timberTypeName);
 
       // All conditions must be true (AND logic)
       return matchesLength && matchesCircumference && matchesTimberType;
     }).toList();
+  }
+
+  // Sort trees based on current sort settings
+  List<Tree> _sortTrees(List<Tree> trees) {
+    if (_sortField == null) {
+      return trees; // No sorting, return as-is
+    }
+
+    // Create a mutable copy to sort
+    final sortedTrees = List<Tree>.from(trees);
+
+    sortedTrees.sort((a, b) {
+      int comparison;
+
+      switch (_sortField) {
+        case 'length':
+          comparison = a.length.compareTo(b.length);
+          break;
+        case 'circumference':
+          comparison = a.circumference.compareTo(b.circumference);
+          break;
+        case 'volume':
+          // Calculate total volume in inches for accurate comparison
+          final aVolume = (a.cubicFeet * 12) + a.inches;
+          final bVolume = (b.cubicFeet * 12) + b.inches;
+          comparison = aVolume.compareTo(bVolume);
+          break;
+        default:
+          return 0;
+      }
+
+      // Reverse comparison if descending
+      return _sortAscending ? comparison : -comparison;
+    });
+
+    return sortedTrees;
   }
 
   Map<String, String> _calculateFilteredTotals(List<Tree> filteredTrees) {
@@ -135,8 +178,7 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
         final extraFeet = totalsMap[typeName]!['inches']! ~/ 12;
         totalsMap[typeName]!['cubicFeet'] =
             totalsMap[typeName]!['cubicFeet']! + extraFeet;
-        totalsMap[typeName]!['inches'] =
-            totalsMap[typeName]!['inches']! % 12;
+        totalsMap[typeName]!['inches'] = totalsMap[typeName]!['inches']! % 12;
       }
     }
 
@@ -185,9 +227,12 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: isDraft ? Colors.orange.shade100 : Colors.green.shade100,
+                    color: isDraft
+                        ? Colors.orange.shade100
+                        : Colors.green.shade100,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -195,7 +240,9 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: isDraft ? Colors.orange.shade700 : Colors.green.shade700,
+                      color: isDraft
+                          ? Colors.orange.shade700
+                          : Colors.green.shade700,
                     ),
                   ),
                 ),
@@ -310,7 +357,8 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                   ListTile(
                     leading: Icon(
                       Icons.filter_list,
-                      color: _isFilterActive ? Colors.blue : Colors.grey.shade700,
+                      color:
+                          _isFilterActive ? Colors.blue : Colors.grey.shade700,
                     ),
                     title: Text(
                       _isFilterActive ? 'Filter Active' : 'Filter Trees',
@@ -337,7 +385,10 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                           // Length Filter
                           Text(
                             'Length (feet)',
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -403,7 +454,10 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                           // Circumference Filter
                           Text(
                             'Circumference (inches)',
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -469,7 +523,10 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                           // Timber Type Filter
                           Text(
                             'Timber Type',
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -487,7 +544,8 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                               spacing: 8,
                               runSpacing: 8,
                               children: _availableTimberTypes.map((typeName) {
-                                final isSelected = _selectedTimberTypes.contains(typeName);
+                                final isSelected =
+                                    _selectedTimberTypes.contains(typeName);
                                 return FilterChip(
                                   label: Text(typeName),
                                   selected: isSelected,
@@ -500,8 +558,8 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                                       }
                                       // Update filter active state immediately
                                       _isFilterActive = _lengthValue != null ||
-                                                       _circumferenceValue != null ||
-                                                       _selectedTimberTypes.isNotEmpty;
+                                          _circumferenceValue != null ||
+                                          _selectedTimberTypes.isNotEmpty;
                                     });
                                   },
                                 );
@@ -516,7 +574,8 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                                 child: OutlinedButton(
                                   onPressed: _clearFilter,
                                   style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
                                   ),
                                   child: const Text('Clear'),
                                 ),
@@ -526,7 +585,8 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                                 child: ElevatedButton(
                                   onPressed: _applyFilter,
                                   style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
                                   ),
                                   child: const Text('Apply Filter'),
                                 ),
@@ -539,6 +599,10 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+
+            // Sort section
+            _buildSortSection(),
             const SizedBox(height: 16),
 
             // Trees Section Header
@@ -613,14 +677,15 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   final uniqueTypes = _getUniqueTimberTypes(allTrees);
                   if (_availableTimberTypes.length != uniqueTypes.length ||
-                      !_availableTimberTypes.every((type) => uniqueTypes.contains(type))) {
+                      !_availableTimberTypes
+                          .every((type) => uniqueTypes.contains(type))) {
                     setState(() {
                       _availableTimberTypes = uniqueTypes;
                     });
                   }
                 });
 
-                final filteredTrees = _filterTrees(allTrees);
+                final filteredTrees = _sortTrees(_filterTrees(allTrees));
                 final filteredTotals = _calculateFilteredTotals(filteredTrees);
 
                 return Column(
@@ -632,9 +697,13 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                           ? 'Showing ${filteredTrees.length} of ${allTrees.length} trees'
                           : '${allTrees.length} ${allTrees.length == 1 ? 'tree' : 'trees'}',
                       style: TextStyle(
-                        color: _isFilterActive ? Colors.blue : Colors.grey.shade600,
+                        color: _isFilterActive
+                            ? Colors.blue
+                            : Colors.grey.shade600,
                         fontSize: 14,
-                        fontWeight: _isFilterActive ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight: _isFilterActive
+                            ? FontWeight.w600
+                            : FontWeight.normal,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -654,7 +723,7 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
                       )
                     else
                       ...filteredTrees.map((tree) => Card(
-                            margin: const EdgeInsets.only(bottom: 8),
+                            margin: EdgeInsets.zero,
                             elevation: 0,
                             color: Colors.white,
                             shape: RoundedRectangleBorder(
@@ -769,5 +838,146 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
         ),
       ),
     );
+  }
+
+  // Sort UI Widget
+  Widget _buildSortSection() {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: Colors.grey.shade300),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // "Sort By" label
+            const Text(
+              'Sort By',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Sort buttons row
+            Row(
+              children: [
+                _buildSortButton('Length', 'length'),
+                const SizedBox(width: 8),
+                _buildSortButton('Circum.', 'circumference'),
+                const SizedBox(width: 8),
+                _buildSortButton('Volume', 'volume'),
+              ],
+            ),
+
+            // Status and Clear Sort row
+            if (_sortField != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Status text
+                  Text(
+                    _getSortStatusText(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.blue.shade700,
+                    ),
+                  ),
+                  // Clear Sort button
+                  GestureDetector(
+                    onTap: _clearSort,
+                    child: const Text(
+                      'Clear Sort',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFFF6B35),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSortButton(String label, String field) {
+    final isActive = _sortField == field;
+
+    return Expanded(
+      child: ElevatedButton(
+        onPressed: () => _toggleSort(field),
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              isActive ? const Color(0xFFFF6B35) : Colors.grey.shade200,
+          foregroundColor: isActive ? Colors.white : Colors.black87,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (isActive) ...[
+              const SizedBox(width: 4),
+              Icon(
+                _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+                size: 14,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _toggleSort(String field) {
+    setState(() {
+      if (_sortField == field) {
+        // Same field clicked - toggle direction
+        _sortAscending = !_sortAscending;
+      } else {
+        // Different field clicked - set new field and reset to ascending
+        _sortField = field;
+        _sortAscending = true;
+      }
+    });
+  }
+
+  void _clearSort() {
+    setState(() {
+      _sortField = null;
+      _sortAscending = true;
+    });
+  }
+
+  String _getSortStatusText() {
+    if (_sortField == null) return '';
+
+    final fieldName =
+        _sortField == 'circumference' ? 'circumference' : _sortField!;
+    final direction = _sortAscending ? 'Low to High' : 'High to Low';
+
+    return 'Sorted by $fieldName ($direction)';
   }
 }

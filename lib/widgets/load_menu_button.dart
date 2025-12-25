@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/load.dart';
+import '../screens/pricing_screen.dart';
 
 class LoadMenuButton extends StatelessWidget {
   final Load load;
@@ -17,6 +18,14 @@ class LoadMenuButton extends StatelessWidget {
       icon: const Icon(Icons.more_vert, color: Colors.black87),
       onSelected: (value) {
         switch (value) {
+          case 'pricing':
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => PricingScreen(load: load),
+              ),
+            );
+            break;
           case 'edit':
             onEdit();
             break;
@@ -41,6 +50,16 @@ class LoadMenuButton extends StatelessWidget {
         }
       },
       itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: 'pricing',
+          child: Row(
+            children: [
+              Icon(Icons.attach_money, size: 20, color: Colors.green),
+              SizedBox(width: 12),
+              Text('Pricing'),
+            ],
+          ),
+        ),
         const PopupMenuItem(
           value: 'edit',
           child: Row(

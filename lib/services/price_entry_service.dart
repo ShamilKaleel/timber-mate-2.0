@@ -61,21 +61,6 @@ class PriceEntryService {
         };
       }
 
-      // Check if timber type already has a price entry
-      final existingEntries = await _firestore
-          .collection(_loadsCollection)
-          .doc(loadId)
-          .collection(_priceEntriesSubcollection)
-          .where('timberTypeName', isEqualTo: timberTypeName.trim())
-          .get();
-
-      if (existingEntries.docs.isNotEmpty) {
-        return {
-          'success': false,
-          'message': 'This timber type already has a price entry',
-        };
-      }
-
       // Check if any trees are already priced
       final treesSnapshot = await _firestore
           .collection(_loadsCollection)
@@ -396,7 +381,7 @@ class PriceEntryService {
     }
   }
 
-  // Get timber types that don't have price entries yet
+  // Get timber types that have unpriced trees
   Future<List<String>> getAvailableTimberTypes(String loadId) async {
     try {
       // Get all trees in the load
@@ -406,28 +391,17 @@ class PriceEntryService {
           .collection(_treesSubcollection)
           .get();
 
-      // Get unique timber type names from all trees
-      final allTimberTypes = treesSnapshot.docs
+      // Get unique timber type names from UNPRICED trees only
+      final unpricedTimberTypes = treesSnapshot.docs
+          .where((doc) {
+            final data = doc.data();
+            return data['priceEntryId'] == null; // Only unpriced trees
+          })
           .map((doc) => doc.data()['timberTypeName'] as String)
           .toSet()
           .toList();
 
-      // Get all price entries for this load
-      final priceEntriesSnapshot = await _firestore
-          .collection(_loadsCollection)
-          .doc(loadId)
-          .collection(_priceEntriesSubcollection)
-          .get();
-
-      // Get timber types that already have price entries
-      final pricedTimberTypes = priceEntriesSnapshot.docs
-          .map((doc) => doc.data()['timberTypeName'] as String)
-          .toSet();
-
-      // Return timber types that don't have price entries
-      return allTimberTypes
-          .where((type) => !pricedTimberTypes.contains(type))
-          .toList();
+      return unpricedTimberTypes;
     } catch (e) {
       throw Exception('Failed to fetch available timber types: ${e.toString()}');
     }
