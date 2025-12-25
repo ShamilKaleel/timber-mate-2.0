@@ -43,6 +43,10 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
   int _totalInches = 0;
   double _totalAmount = 0.0;
 
+  // Sort state variables
+  String? _sortField; // "length", "circumference", "volume", or null
+  bool _sortAscending = true;
+
   @override
   void initState() {
     super.initState();
@@ -171,6 +175,8 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
                     _selectedTimberType = value;
                     _selectedTreeIds.clear(); // Clear selections when type changes
                     _availableTrees.clear();
+                    _sortField = null; // Reset sort when type changes
+                    _sortAscending = true;
                   });
                   if (value != null) {
                     _loadAvailableTrees(value);
@@ -328,13 +334,21 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
           ],
         ),
 
+        const SizedBox(height: 16),
+
+        // Sort section
+        _buildSortSection(),
+
+        const SizedBox(height: 12),
+
         // Tree cards
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: _availableTrees.length,
+          itemCount: _sortTrees(_availableTrees).length,
           itemBuilder: (context, index) {
-            final tree = _availableTrees[index];
+            final sortedTrees = _sortTrees(_availableTrees);
+            final tree = sortedTrees[index];
             final isSelected = _selectedTreeIds.contains(tree.id);
 
             return _buildTreeCard(tree, index, isSelected);
@@ -680,6 +694,42 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
     });
   }
 
+  // Sort trees based on current sort settings
+  List<Tree> _sortTrees(List<Tree> trees) {
+    if (_sortField == null) {
+      return trees; // No sorting, return as-is
+    }
+
+    // Create a mutable copy to sort
+    final sortedTrees = List<Tree>.from(trees);
+
+    sortedTrees.sort((a, b) {
+      int comparison;
+
+      switch (_sortField) {
+        case 'length':
+          comparison = a.length.compareTo(b.length);
+          break;
+        case 'circumference':
+          comparison = a.circumference.compareTo(b.circumference);
+          break;
+        case 'volume':
+          // Calculate total volume in inches for accurate comparison
+          final aVolume = (a.cubicFeet * 12) + a.inches;
+          final bVolume = (b.cubicFeet * 12) + b.inches;
+          comparison = aVolume.compareTo(bVolume);
+          break;
+        default:
+          return 0;
+      }
+
+      // Reverse comparison if descending
+      return _sortAscending ? comparison : -comparison;
+    });
+
+    return sortedTrees;
+  }
+
   // Save handler
   Future<void> _handleSave() async {
     // 1. Validate form
@@ -738,5 +788,146 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
         backgroundColor: color,
       ),
     );
+  }
+
+  // Sort UI Widget
+  Widget _buildSortSection() {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: Colors.grey.shade300),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // "Sort By" label
+            const Text(
+              'Sort By',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Sort buttons row
+            Row(
+              children: [
+                _buildSortButton('Length', 'length'),
+                const SizedBox(width: 8),
+                _buildSortButton('Circum.', 'circumference'),
+                const SizedBox(width: 8),
+                _buildSortButton('Volume', 'volume'),
+              ],
+            ),
+
+            // Status and Clear Sort row
+            if (_sortField != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Status text
+                  Text(
+                    _getSortStatusText(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.blue.shade700,
+                    ),
+                  ),
+                  // Clear Sort button
+                  GestureDetector(
+                    onTap: _clearSort,
+                    child: const Text(
+                      'Clear Sort',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFFF6B35),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSortButton(String label, String field) {
+    final isActive = _sortField == field;
+
+    return Expanded(
+      child: ElevatedButton(
+        onPressed: () => _toggleSort(field),
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              isActive ? const Color(0xFFFF6B35) : Colors.grey.shade200,
+          foregroundColor: isActive ? Colors.white : Colors.black87,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (isActive) ...[
+              const SizedBox(width: 4),
+              Icon(
+                _sortAscending ? Icons.arrow_downward : Icons.arrow_upward,
+                size: 14,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _toggleSort(String field) {
+    setState(() {
+      if (_sortField == field) {
+        // Same field clicked - toggle direction
+        _sortAscending = !_sortAscending;
+      } else {
+        // Different field clicked - set new field and reset to ascending
+        _sortField = field;
+        _sortAscending = true;
+      }
+    });
+  }
+
+  void _clearSort() {
+    setState(() {
+      _sortField = null;
+      _sortAscending = true;
+    });
+  }
+
+  String _getSortStatusText() {
+    if (_sortField == null) return '';
+
+    final fieldName =
+        _sortField == 'circumference' ? 'circumference' : _sortField!;
+    final direction = _sortAscending ? 'Low to High' : 'High to Low';
+
+    return 'Sorted by $fieldName ($direction)';
   }
 }

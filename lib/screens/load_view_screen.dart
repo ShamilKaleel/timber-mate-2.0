@@ -941,7 +941,7 @@ class _LoadViewScreenState extends State<LoadViewScreen> {
             if (isActive) ...[
               const SizedBox(width: 4),
               Icon(
-                _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+                _sortAscending ? Icons.arrow_downward : Icons.arrow_upward,
                 size: 14,
               ),
             ],
