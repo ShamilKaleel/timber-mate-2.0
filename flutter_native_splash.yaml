@@ -1,0 +1,27 @@
+# flutter_native_splash configuration
+# Run this command to generate splash screens:
+# flutter pub run flutter_native_splash:create
+
+flutter_native_splash:
+  # Background color (royal blue for TIMBER MATE branding)
+  color: "#FF5758"
+
+  # Splash screen logo image
+  image: assets/images/Logo.png
+
+  # Platform configuration
+  android: true
+  ios: true
+  web: false
+
+  # Android specific settings
+  android_12:
+    # Android 12+ specific splash screen
+    image: assets/images/Logo.png
+    color: "#FF5758"
+
+  # iOS specific settings
+  ios_content_mode: center
+
+  # Fullscreen mode (hides status bar for cleaner look)
+  fullscreen: true

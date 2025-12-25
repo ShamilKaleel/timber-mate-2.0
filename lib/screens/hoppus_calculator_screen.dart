@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/hoppus_calculation.dart';
 import '../services/hoppus_service.dart';
+import '../services/auth_service.dart';
 import '../utils/validators.dart';
 import '../widgets/input_field.dart';
 import '../widgets/result_display.dart';
@@ -16,6 +17,7 @@ class _HoppusCalculatorScreenState extends State<HoppusCalculatorScreen> {
   final _formKey = GlobalKey<FormState>();
   final _lengthController = TextEditingController();
   final _circumferenceController = TextEditingController();
+  final _authService = AuthService();
 
   HoppusCalculation _calculation = HoppusCalculation.empty();
   String? _lengthError;
@@ -66,12 +68,85 @@ class _HoppusCalculatorScreenState extends State<HoppusCalculatorScreen> {
     });
   }
 
+  Future<void> _handleLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Logout'),
+        content: const Text('Are you sure you want to logout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _authService.signOut();
+      // Navigation is handled by auth state listener in main.dart
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currentUser = _authService.currentUser;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hoppus Volume Calculator'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.account_circle),
+            onSelected: (value) {
+              if (value == 'logout') {
+                _handleLogout();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                enabled: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Signed in as',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      currentUser?.email ?? 'Unknown',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, size: 20),
+                    SizedBox(width: 12),
+                    Text('Logout'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),

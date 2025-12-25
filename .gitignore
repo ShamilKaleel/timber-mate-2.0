@@ -42,4 +42,21 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Firebase configuration files (SENSITIVE - Contains API keys)
+# These files should be obtained from Firebase Console and not committed
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+lib/firebase_options.dart
+
+# Environment variables and secrets
+.env
+.env.*
+*.env
+
+# Local configuration files
+config/secrets.yaml
+config/local.yaml
+
+# Project documentation (kept local)
 CLAUDE.md
+FIGMA_BRIEF.md
