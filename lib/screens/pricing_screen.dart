@@ -271,7 +271,7 @@ class _PricingScreenState extends State<PricingScreen> {
             const SizedBox(height: 12),
             _buildSummaryRow(
               'Total revenue',
-              '\$${totalRevenue.toStringAsFixed(2)}',
+              'Rs. ${totalRevenue.toStringAsFixed(2)}',
               highlight: true,
             ),
             const SizedBox(height: 8),

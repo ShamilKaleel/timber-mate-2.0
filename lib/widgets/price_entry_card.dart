@@ -161,7 +161,7 @@ class _PriceEntryCardState extends State<PriceEntryCard> {
       children: [
         _buildDataRow(
           'Price per cubic foot',
-          '\$${widget.priceEntry.pricePerUnit.toStringAsFixed(2)}',
+          'Rs. ${widget.priceEntry.pricePerUnit.toStringAsFixed(2)}',
         ),
         const SizedBox(height: 8),
         _buildDataRow(
@@ -176,7 +176,7 @@ class _PriceEntryCardState extends State<PriceEntryCard> {
         const SizedBox(height: 8),
         _buildDataRow(
           'Total amount',
-          '\$${totalAmount.toStringAsFixed(2)}',
+          'Rs. ${totalAmount.toStringAsFixed(2)}',
           highlight: true,
         ),
       ],

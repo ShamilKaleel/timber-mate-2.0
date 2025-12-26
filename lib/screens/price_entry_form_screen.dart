@@ -119,12 +119,18 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Timber Type Dropdown
-            _buildTimberTypeDropdown(),
-            const SizedBox(height: 16),
-
-            // 2. Price Input
-            _buildPriceInput(),
+            // 1. Timber Type and Price in one row
+            Row(
+              children: [
+                Expanded(
+                  child: _buildTimberTypeDropdown(),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildPriceInput(),
+                ),
+              ],
+            ),
             const SizedBox(height: 24),
 
             // 3. Tree Selection Section
@@ -146,50 +152,39 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
   Widget _buildTimberTypeDropdown() {
     final isEditMode = widget.priceEntry != null;
 
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: Colors.grey.shade300),
+    return DropdownButtonFormField<String>(
+      value: _selectedTimberType,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'Timber Type',
+        prefixIcon: Icon(Icons.forest),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        child: DropdownButtonFormField<String>(
-          value: _selectedTimberType,
-          decoration: const InputDecoration(
-            labelText: 'Timber Type',
-            border: InputBorder.none,
-            prefixIcon: Icon(Icons.forest),
-          ),
-          items: _availableTimberTypes.map((type) {
-            return DropdownMenuItem(
-              value: type,
-              child: Text(type),
-            );
-          }).toList(),
-          onChanged: isEditMode
-              ? null
-              : (value) {
-                  setState(() {
-                    _selectedTimberType = value;
-                    _selectedTreeIds.clear(); // Clear selections when type changes
-                    _availableTrees.clear();
-                    _sortField = null; // Reset sort when type changes
-                    _sortAscending = true;
-                  });
-                  if (value != null) {
-                    _loadAvailableTrees(value);
-                  }
-                },
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please select a timber type';
-            }
-            return null;
-          },
-        ),
-      ),
+      items: _availableTimberTypes.map((type) {
+        return DropdownMenuItem(
+          value: type,
+          child: Text(type),
+        );
+      }).toList(),
+      onChanged: isEditMode
+          ? null
+          : (value) {
+              setState(() {
+                _selectedTimberType = value;
+                _selectedTreeIds.clear(); // Clear selections when type changes
+                _availableTrees.clear();
+                _sortField = null; // Reset sort when type changes
+                _sortAscending = true;
+              });
+              if (value != null) {
+                _loadAvailableTrees(value);
+              }
+            },
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please select a timber type';
+        }
+        return null;
+      },
     );
   }
 
@@ -205,8 +200,7 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
         controller: _priceController,
         decoration: const InputDecoration(
           labelText: 'Price per Cubic Foot',
-          prefixIcon: Icon(Icons.attach_money),
-          prefixText: '\$ ',
+          prefixText: 'Rs ',
           border: InputBorder.none,
           contentPadding: EdgeInsets.all(16),
         ),
@@ -554,7 +548,7 @@ class _PriceEntryFormScreenState extends State<PriceEntryFormScreen> {
             const SizedBox(height: 8),
             _buildPreviewRow(
               'Total amount',
-              '\$${_totalAmount.toStringAsFixed(2)}',
+              'Rs. ${_totalAmount.toStringAsFixed(2)}',
               highlight: true,
             ),
           ],
